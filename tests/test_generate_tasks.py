@@ -170,8 +170,11 @@ def test_catalog_matches_mock_shop_page(env_and_cfg):
     page_catalog = env.page.evaluate(
         "() => CATALOG.map(p => [p.id, p.name, p.optionName, p.options])"
     )
-    ours = [[p.id, p.name, p.option_name, list(p.options)] for p in gen.CATALOG]
-    assert page_catalog == ours
+    # The page's catalog grew in v2 (see generate_tasks_v2.py); the v1 products must still be
+    # there unchanged, with the same ids, names, option names and options.
+    by_id = {row[0]: row for row in page_catalog}
+    for p in gen.CATALOG:
+        assert by_id[p.id] == [p.id, p.name, p.option_name, list(p.options)]
 
 
 @pytest.mark.browser
