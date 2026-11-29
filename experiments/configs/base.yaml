@@ -77,6 +77,9 @@ training:
   max_grad_norm: 1.0         # gradient clipping; null = off
   demos_path: null           # SFT: trajectories.jsonl of demos; null = collect them with the scripted policy
   val_rollouts: true         # SFT: run greedy val episodes after each epoch to select the checkpoint
+  tasks_per_update: 4        # RL: tasks sampled per policy update; episodes per update = this x group_size
+  eval_every: 5              # RL: validation rollouts every N updates; 0 = only at the start and end
+  checkpoint_every: 5        # RL: save the adapter every N updates; 0 = only at the end
   lora:
     r: 16
     alpha: 32

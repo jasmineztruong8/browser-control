@@ -58,6 +58,34 @@ Evaluate the adapter on held-out tasks with the normal rollout command:
 python -m browser_agent.rollout --config experiments/configs/sft.yaml --set policy.adapter_path=checkpoints/sft tasks.split=test
 ```
 
+## RL conditions (B, C, D)
+
+Each RL condition starts from the SFT adapter (`training.init_checkpoint: checkpoints/sft`) and trains under the same browser-step budget (`training.max_env_interactions`, 5000 in `rloo.yaml`, inherited by the GRPO configs). On the GPU machine:
+
+```bash
+python -m browser_agent.training.rl --config experiments/configs/rloo.yaml          # B: RLOO, binary reward
+python -m browser_agent.training.rl --config experiments/configs/grpo_binary.yaml   # C: GRPO, binary reward
+python -m browser_agent.training.rl --config experiments/configs/grpo_subgoal.yaml  # D: GRPO, subgoal reward
+```
+
+The three runs share one loop: per update it samples `training.tasks_per_update` tasks, runs `training.group_size` episodes of each with sampling on, turns each group's rewards into advantages (leave-one-out baseline for RLOO, group mean and std for GRPO; see `src/browser_agent/training/advantages.py`), and takes one policy-gradient step on every step of those episodes. Greedy validation episodes run at the start, every `training.eval_every` updates and at the end. The adapter with the best validation success is copied to `checkpoints/<run.name>` (`checkpoints/rloo`, `checkpoints/grpo_binary`, `checkpoints/grpo_subgoal`). Logs go to `runs/<run_id>/`: `metrics.jsonl` (one line per update and per validation, i.e. the learning curve), `rollouts.jsonl` (every training episode), `val_update<k>.jsonl` and `summary.json`. At the pilot's ~2,500 interactions per GPU hour, a 5000-interaction condition takes about two hours on an L4.
+
+Evaluate any condition on the held-out tasks with the normal rollout command:
+
+```bash
+python -m browser_agent.rollout --config experiments/configs/rloo.yaml --set policy.adapter_path=checkpoints/rloo policy.temperature=0 tasks.split=test
+```
+
+To exercise the trainer without a GPU, point it at a tiny test model (random weights, so the numbers mean nothing; this only checks the code path):
+
+```bash
+python -m browser_agent.training.rl --config experiments/configs/rloo.yaml --set \
+  policy.model_name=trl-internal-testing/tiny-Qwen2ForCausalLM-2.5 policy.load_in_4bit=false \
+  policy.compute_dtype=float32 policy.device_map=cpu policy.max_new_tokens=16 \
+  training.init_checkpoint=null training.max_env_interactions=40 training.group_size=2 \
+  training.tasks_per_update=1 training.eval_every=1 tasks.limit=3
+```
+
 ## Compute pilot
 
 [`notebooks/compute_pilot.ipynb`](notebooks/compute_pilot.ipynb) checks that the model trains on a Colab GPU and measures the cost of each stage: memory, SFT step time, rollout and RL-update time, and an adapter save/reload. It ends with RL interactions per GPU hour and the GPU hours for a given budget. Results are written to `runs/<timestamp>-pilot/`. You can run it in two places:
