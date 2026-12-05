@@ -36,17 +36,17 @@ from browser_agent.types import ActionKind, Trajectory  # noqa: E402
 CONFIG = REPO_ROOT / "experiments" / "configs" / "rloo.yaml"
 TASKS = REPO_ROOT / "data" / "tasks" / "mock_shop_v2.json"
 RL_ADAPTER = REPO_ROOT / "checkpoints" / "grpo_subgoal"  # Condition D, best on test
-SFT_ADAPTER = REPO_ROOT / "checkpoints" / "sft_v1"  # Condition A, the starting point for RL
+SFT_ADAPTER = REPO_ROOT / "checkpoints" / "sft"  # Condition A, the starting point for RL
 # Held-out test tasks shown in the menu: product variants never seen as targets in training.
-# Picked from results/v2_sft_vs_rl/test_results.csv: the SFT adapter failed each one and the
-# RL adapter solved it; the first four were solved by all three RL conditions. Recheck with
-# --compare on the presenting machine (bf16 on a Mac can differ slightly from 4-bit on the L4).
+# Each one: the SFT adapter fails and the RL adapter succeeds, on a MacBook (bf16 + NF4
+# rounding) in two repeated --compare runs. The last four did the same on the L4 in
+# results/v2_sft_vs_rl/test_results.csv. Recheck with --compare on the presenting machine.
 SHOWCASE = [
-    "update_travel_mug_blue_1_to_3",
-    "remove_travel_mug_blue_from_3",
+    "add_plastic_bottle_1l_x5",
     "update_pens_10pack_5_to_2",
+    "remove_travel_mug_blue_from_3",
     "update_speaker_teal_2_to_4",
-    "add_speaker_teal_x2",
+    "update_earbuds_white_3_to_1",
 ]
 NAMES = {p.id: p.name for p in CATALOG}
 
@@ -67,6 +67,42 @@ def device_overrides() -> list[str]:
         f"policy.device_map={device}",
         f"policy.compute_dtype={dtype}",
     ]
+
+
+# The 16 NF4 levels bitsandbytes uses (QLoRA, Dettmers et al. 2023).
+NF4_LEVELS = [
+    -1.0, -0.6961928009986877, -0.5250730514526367, -0.39491748809814453,
+    -0.28444138169288635, -0.18477343022823334, -0.09105003625154495, 0.0,
+    0.07958029955625534, 0.16093020141124725, 0.24611230194568634, 0.33791524171829224,
+    0.44070982933044434, 0.5626170039176941, 0.7229568362236023, 1.0,
+]  # fmt: skip
+
+
+def emulate_nf4(model, block: int = 64) -> int:
+    """Round the base model's linear weights to the values 4-bit NF4 loading would give.
+
+    The adapters were trained on the 4-bit model. Without CUDA there's no bitsandbytes, so
+    the Mac runs bf16, where the base weights differ slightly from what the adapter learned
+    against (25/47 vs 29/47 on test). Rounding each block of 64 weights to absmax x the
+    nearest NF4 level, as bitsandbytes does, gives the adapter its training-time weights.
+    Skips the LoRA layers and lm_head (tied to the embeddings, never quantized).
+    """
+    import torch
+
+    levels = torch.tensor(NF4_LEVELS)
+    edges = (levels[1:] + levels[:-1]) / 2
+    count = 0
+    with torch.no_grad():
+        for name, module in model.named_modules():
+            if not isinstance(module, torch.nn.Linear) or "lora_" in name or "lm_head" in name:
+                continue
+            w = module.weight
+            flat = w.detach().reshape(-1, block).float()
+            absmax = flat.abs().amax(dim=1, keepdim=True).clamp_min(1e-12)
+            idx = torch.bucketize(flat / absmax, edges.to(flat.device))
+            w.copy_((levels.to(flat.device)[idx] * absmax).reshape(w.shape).to(w.dtype))
+            count += 1
+    return count
 
 
 def build_config(args: argparse.Namespace) -> Config:
@@ -128,6 +164,8 @@ def friendly(error: str) -> str:
         return "that element isn't a text field"
     if "no element with id" in error:
         return "that element isn't on the current page"
+    if "select_option" in error:
+        return "the dropdown has no option with that name"
     if "Timeout" in error:
         return "the page didn't respond in time"
     return error.split(": ", 1)[-1][:90]
@@ -261,6 +299,7 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="list the test tasks and exit")
     ap.add_argument("--check", action="store_true", help="headless timing check on one task")
     ap.add_argument("--eval", action="store_true", help="run every test task headless")
+    ap.add_argument("--no-nf4", action="store_true", help="without CUDA, keep plain bf16 weights")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="config overrides")
     args = ap.parse_args()
 
@@ -294,6 +333,9 @@ def main() -> int:
     )
     start = time.perf_counter()
     policy = make_policy(cfg)
+    if not cfg.policy.load_in_4bit and not args.no_nf4:
+        n = emulate_nf4(policy.model)
+        print(f"Rounded {n} linear layers to 4-bit NF4 values, as in training")
     if args.compare:
         policy.model.load_adapter(args.baseline, adapter_name="baseline")
     print(f"Model ready in {time.perf_counter() - start:.0f} s")
