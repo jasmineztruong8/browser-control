@@ -42,6 +42,48 @@ pytest -q
 ruff check src tests
 ```
 
+## SFT baseline (Condition A)
+
+On the GPU machine (e.g. the GCP VM, see [docs/gcp.md](docs/gcp.md)):
+
+```bash
+python -m browser_agent.training.sft --config experiments/configs/sft.yaml
+```
+
+This replays the scripted demos on the `train` and `val` tasks of `mock_shop_v1.json`, and trains a LoRA adapter on every demo step, with the loss on the action tokens only. After each epoch it runs the `val` tasks greedily in the browser. It keeps the epoch with the highest validation success and copies it to `checkpoints/sft`, the checkpoint every RL config starts from. Epoch 0 in the logs is the untrained base model, for reference. With the default settings (3 epochs, about 300 examples) it takes a few minutes on an L4. Logs go to `runs/<run_id>/`: `metrics.jsonl`, `val_epoch<k>.jsonl` and `summary.json`.
+
+Evaluate the adapter on held-out tasks with the normal rollout command:
+
+```bash
+python -m browser_agent.rollout --config experiments/configs/sft.yaml --set policy.adapter_path=checkpoints/sft tasks.split=test
+```
+
+## RL conditions (B, C, D)
+
+Each RL condition starts from the SFT adapter (`training.init_checkpoint: checkpoints/sft`) and trains under the same browser-step budget (`training.max_env_interactions`, 5000 in `rloo.yaml`, inherited by the GRPO configs). On the GPU machine:
+
+```bash
+python -m browser_agent.training.rl --config experiments/configs/rloo.yaml          # B: RLOO, binary reward
+python -m browser_agent.training.rl --config experiments/configs/grpo_binary.yaml   # C: GRPO, binary reward
+python -m browser_agent.training.rl --config experiments/configs/grpo_subgoal.yaml  # D: GRPO, subgoal reward
+```
+
+The three runs share one loop: per update it samples `training.tasks_per_update` tasks, runs `training.group_size` episodes of each with sampling on, turns each group's rewards into advantages (leave-one-out baseline for RLOO, group mean and std for GRPO; see `src/browser_agent/training/advantages.py`), and takes one policy-gradient step on every step of those episodes. Greedy validation episodes run at the start, every `training.eval_every` updates and at the end. The adapter with the best validation success is copied to `checkpoints/<run.name>` (`checkpoints/rloo`, `checkpoints/grpo_binary`, `checkpoints/grpo_subgoal`). Logs go to `runs/<run_id>/`: `metrics.jsonl` (one line per update and per validation, i.e. the learning curve), `rollouts.jsonl` (every training episode), `val_update<k>.jsonl` and `summary.json`. At the pilot's ~2,500 interactions per GPU hour, a 5000-interaction condition takes about two hours on an L4.
+
+Evaluate any condition on the held-out tasks with the normal rollout command:
+
+```bash
+python -m browser_agent.rollout --config experiments/configs/rloo.yaml --set policy.adapter_path=checkpoints/rloo policy.temperature=0 tasks.split=test
+```
+
+To exercise the trainer without a GPU, point it at a tiny test model (random weights, so the numbers mean nothing; this only checks the code path):
+
+```bash
+python -m browser_agent.training.rl --config experiments/configs/rloo.yaml --set \
+  policy.model_name=trl-internal-testing/tiny-Qwen2ForCausalLM-2.5 policy.load_in_4bit=false \
+  policy.compute_dtype=float32 policy.device_map=cpu policy.max_new_tokens=16 \
+  training.init_checkpoint=null training.max_env_interactions=40 training.group_size=2 \
+  training.tasks_per_update=1 training.eval_every=1 tasks.limit=3
 ## Demo
 
 Watch the trained agent shop in a visible browser. This runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[train]"` and the adapters in `checkpoints/`. See [demo/README.md](demo/README.md).
@@ -74,6 +116,7 @@ src/browser_agent/      shared code used by experiments and the demo
   generate_tasks.py     mock-shop task generator with versioned train/val/test splits
   rewards.py            binary and subgoal rewards
   rollout.py            episode loop + CLI
+  training/             SFT and RL (RLOO / GRPO) trainers and shared model/tokenization helpers
 experiments/configs/    base.yaml + one config per experimental condition
 data/                   task files and data documentation
 demo/                   runnable demo
