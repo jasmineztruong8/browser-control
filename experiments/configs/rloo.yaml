@@ -15,6 +15,7 @@ training:
   method: rloo
   init_checkpoint: checkpoints/sft   # same SFT checkpoint for every RL condition
   group_size: 4
+  max_env_interactions: 5000   # browser-step budget; grpo_*.yaml inherit it so B, C, D match
 
 tasks:
   path: data/tasks/mock_shop_v1.json   # the 108 generated tasks; base.yaml keeps the 8-task sample

@@ -139,6 +139,9 @@ class TrainingConfig(_Section):
     max_grad_norm: float | None = 1.0  # gradient clipping; null turns it off
     demos_path: str | None = None  # SFT: demo trajectories.jsonl; null = collect with scripted
     val_rollouts: bool = True  # SFT: greedy val episodes each epoch to pick the checkpoint
+    tasks_per_update: int = Field(4, ge=1)  # RL: tasks per policy update (x group_size episodes)
+    eval_every: int = Field(5, ge=0)  # RL: validation rollouts every N updates; 0 = start/end only
+    checkpoint_every: int = Field(5, ge=0)  # RL: save the adapter every N updates; 0 = end only
     lora: LoraConfig = Field(default_factory=LoraConfig)
 
 

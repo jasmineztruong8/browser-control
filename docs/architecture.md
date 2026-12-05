@@ -43,6 +43,8 @@ Every part of the project (collecting demonstrations, SFT, RLOO, GRPO, evaluatio
 | `training/data.py` | Demo trajectories → SFT examples (prompt messages → action text). No torch |
 | `training/common.py` | Trainable LoRA policy, prompt-masked tokenization, batching, LR schedule. Shared by the SFT and RL trainers |
 | `training/sft.py` | Condition A trainer and CLI: collect demos, train, select the epoch by validation success |
+| `training/advantages.py` | RLOO and GRPO advantage estimators, episode-to-step credit assignment, task sampling. No torch; the only place the two RL methods differ |
+| `training/rl.py` | Conditions B–D trainer and CLI: sampled rollout groups → advantages → one policy-gradient step per update, under a matched interaction budget |
 
 ## Key design decisions
 
