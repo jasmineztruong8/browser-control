@@ -35,6 +35,7 @@ The available checks are documented in `src/browser_agent/checks.py`. Loading a 
 | --- | --- |
 | `mock_shop.json` | 8 hand-written sample tasks for the local mock shop, across three families (add to cart, update quantity, remove item) and all three splits. Used by the tests and the README quickstart |
 | `mock_shop_v1.json` | 108 generated tasks for the mock shop with versioned splits (65 train / 16 val / 27 test). Use this file for demonstrations, training and evaluation. See [Generating tasks](#generating-tasks) |
+| `mock_shop_v2.json` | 219 harder generated tasks (139 train / 33 val / 47 test) across four families, for the hardened shop. See [The v2 task set](#the-v2-task-set) |
 
 ## Generating tasks
 
@@ -58,6 +59,33 @@ python -m browser_agent.generate_tasks --out data/tasks/mock_shop_v1.json
 ```
 
 A browser test (`tests/test_generate_tasks.py`) runs every generated demo and checks it succeeds, so every task in the file is a verified demonstration.
+
+## The v2 task set
+
+After SFT on v1 the model solved every task, including the held-out variants, and sampled RL rollouts had no reward variance: the five-product shop with one search hit per query had nothing left to learn. `mock_shop_v2.json`, produced by `src/browser_agent/generate_tasks_v2.py`, targets the properties RL is meant to help with, modelled on a Magento store like WebArena's:
+
+| Property | How the shop and tasks provide it |
+| --- | --- |
+| Discrimination | 18 products in 4 categories with similar names (`Ceramic Coffee Mug`, `Ceramic Travel Mug`, `Coffee Mug Set`). Every demo search term returns at least two products. Carts contain near-duplicates: another product from the same category, or another variant of the same product |
+| Distractor controls | Listing-page "Add to Cart" buttons that only open the product page with a notice; Add to Wish List, Add to Compare, Move to Wish List, Clear Shopping Cart, a discount-code field, Proceed to Checkout, a sort control |
+| Recovery | Five variants are out of stock. They appear in the dropdown as e.g. `White (out of stock)` and cannot be selected; the demos never touch them, so SFT never sees a recovery |
+| Longer horizons | `swap_item`: remove one cart line, then search for, configure and add a different product (7 to 8 steps) |
+| Varied wording | Three intent templates per family, chosen deterministically per task |
+
+| Family | Tasks | How they vary |
+| --- | --- | --- |
+| `add_to_cart` | 80 | every in-stock variant x two quantities from 1 to 5 |
+| `update_quantity` | 80 | every variant x two (start, target) pairs; one cart holds a sibling variant of the same product, the other two same-category products |
+| `remove_item` | 40 | every variant with a sibling variant and a same-category product also in the cart |
+| `swap_item` | 19 | half the variants, swapped for another in-stock product of the same category |
+
+Splits follow the v1 rules: nine held-out variants (one in-stock option on about half the products, every category covered) are only ever test targets; the rest is hashed into train/val by seed. Regenerate with:
+
+```bash
+python -m browser_agent.generate_tasks_v2 --out data/tasks/mock_shop_v2.json
+```
+
+The sample and v1 tasks still pass on the hardened shop: the original five products kept their ids, names, options and prices.
 
 ## Demonstrations
 

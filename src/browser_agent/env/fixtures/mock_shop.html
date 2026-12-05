@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Mock Shop</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 20px; max-width: 760px; }
+  body { font-family: system-ui, sans-serif; margin: 20px; max-width: 820px; }
   nav a { margin-right: 14px; }
   form { margin: 12px 0; }
   #errors:empty, #status:empty { display: none; }
@@ -13,11 +13,21 @@
   label { display: block; margin-top: 10px; }
   table { border-collapse: collapse; margin-top: 10px; }
   td, th { padding: 6px 10px; border-bottom: 1px solid #ddd; text-align: left; }
+  .item { margin: 6px 0; }
+  .muted { color: #555; font-size: 0.95em; }
+  .toolbar { margin: 8px 0; }
+  .actions button { margin-right: 8px; }
+  .cart-footer { margin-top: 16px; }
 </style>
 </head>
 <body>
 <nav>
   <a href="#home">Home</a>
+  <a href="#category/drinkware">Drinkware</a>
+  <a href="#category/apparel">Apparel</a>
+  <a href="#category/electronics">Electronics</a>
+  <a href="#category/stationery">Stationery</a>
+  <a href="#wishlist" id="wishlist-link">Wish List (0)</a>
   <a href="#cart" id="cart-link">Cart (0)</a>
 </nav>
 <form id="search-form">
@@ -30,65 +40,178 @@
 
 <script>
 // Catalog and site state. Tests and environments use window.shopApi (bottom of file).
+//
+// Modelled on a Magento store like WebArena's OneStopShop: several similarly named products per
+// search, variants that can be out of stock, and the usual distractor controls (wish list,
+// compare, discount code, clear cart, checkout). The first five products are the original
+// development catalog and must keep their ids, names, options and prices: the hand-written
+// sample tasks and the v1 generated tasks depend on them.
 const CATALOG = [
-  { id: "mug", name: "Ceramic Coffee Mug", price: 12.0, optionName: "Color", options: ["Blue", "Red", "Green"] },
-  { id: "tshirt", name: "Cotton T-Shirt", price: 18.0, optionName: "Size", options: ["S", "M", "L"] },
-  { id: "headphones", name: "Wireless Headphones", price: 59.0, optionName: "Color", options: ["Black", "White"] },
-  { id: "notebook", name: "Spiral Notebook", price: 4.5, optionName: "Pack", options: ["1-pack", "3-pack"] },
-  { id: "bottle", name: "Steel Water Bottle", price: 22.0, optionName: "Size", options: ["500 ml", "1 L"] },
+  // Drinkware
+  { id: "mug", name: "Ceramic Coffee Mug", price: 12.0, category: "drinkware", optionName: "Color", options: ["Blue", "Red", "Green"], outOfStock: [],
+    description: "Classic 12 oz stoneware mug. Dishwasher and microwave safe." },
+  { id: "travel_mug", name: "Ceramic Travel Mug", price: 16.0, category: "drinkware", optionName: "Color", options: ["Black", "White", "Blue"], outOfStock: ["White"],
+    description: "14 oz ceramic travel mug with a silicone lid and sleeve." },
+  { id: "mug_set", name: "Coffee Mug Set", price: 34.0, category: "drinkware", optionName: "Pack", options: ["2-pack", "4-pack"], outOfStock: [],
+    description: "Matching stoneware mugs in a gift box." },
+  { id: "tumbler", name: "Insulated Coffee Tumbler", price: 19.0, category: "drinkware", optionName: "Color", options: ["Silver", "Black"], outOfStock: [],
+    description: "Double-wall stainless tumbler, keeps drinks hot for 6 hours." },
+  { id: "bottle", name: "Steel Water Bottle", price: 22.0, category: "drinkware", optionName: "Size", options: ["500 ml", "1 L"], outOfStock: [],
+    description: "Vacuum-insulated stainless steel bottle with a leak-proof cap." },
+  { id: "plastic_bottle", name: "Plastic Water Bottle", price: 8.0, category: "drinkware", optionName: "Size", options: ["500 ml", "750 ml", "1 L"], outOfStock: ["750 ml"],
+    description: "Lightweight BPA-free bottle with a flip straw." },
+  // Apparel
+  { id: "tshirt", name: "Cotton T-Shirt", price: 18.0, category: "apparel", optionName: "Size", options: ["S", "M", "L"], outOfStock: [],
+    description: "Crew-neck tee in 100% combed cotton." },
+  { id: "longsleeve", name: "Cotton Long-Sleeve Shirt", price: 24.0, category: "apparel", optionName: "Size", options: ["S", "M", "L", "XL"], outOfStock: [],
+    description: "Long-sleeve cotton shirt with a relaxed fit." },
+  { id: "polo", name: "Pique Polo Shirt", price: 28.0, category: "apparel", optionName: "Size", options: ["M", "L", "XL"], outOfStock: ["XL"],
+    description: "Classic polo in breathable pique knit." },
+  { id: "hoodie", name: "Fleece Hoodie", price: 39.0, category: "apparel", optionName: "Size", options: ["S", "M", "L"], outOfStock: [],
+    description: "Midweight fleece hoodie with a kangaroo pocket." },
+  // Electronics
+  { id: "headphones", name: "Wireless Headphones", price: 59.0, category: "electronics", optionName: "Color", options: ["Black", "White"], outOfStock: [],
+    description: "Over-ear Bluetooth headphones, 30-hour battery." },
+  { id: "wired_headphones", name: "Wired Headphones", price: 25.0, category: "electronics", optionName: "Color", options: ["Black", "Red"], outOfStock: [],
+    description: "On-ear headphones with a 3.5 mm cable and inline mic." },
+  { id: "earbuds", name: "Wireless Earbuds", price: 45.0, category: "electronics", optionName: "Color", options: ["Black", "White", "Blue"], outOfStock: ["Blue"],
+    description: "True wireless earbuds with a charging case." },
+  { id: "speaker", name: "Bluetooth Speaker", price: 35.0, category: "electronics", optionName: "Color", options: ["Black", "Teal"], outOfStock: [],
+    description: "Portable speaker, water resistant, 12-hour battery." },
+  // Stationery
+  { id: "notebook", name: "Spiral Notebook", price: 4.5, category: "stationery", optionName: "Pack", options: ["1-pack", "3-pack"], outOfStock: [],
+    description: "College-ruled spiral notebook, 100 sheets." },
+  { id: "hardcover_notebook", name: "Hardcover Notebook", price: 9.0, category: "stationery", optionName: "Size", options: ["A5", "A4"], outOfStock: [],
+    description: "Dotted hardcover notebook with an elastic closure." },
+  { id: "sticky_notes", name: "Sticky Notes", price: 3.0, category: "stationery", optionName: "Pack", options: ["3-pack", "6-pack"], outOfStock: ["6-pack"],
+    description: "3 x 3 inch sticky notes in assorted colors." },
+  { id: "pens", name: "Gel Pens", price: 6.0, category: "stationery", optionName: "Pack", options: ["5-pack", "10-pack"], outOfStock: [],
+    description: "Smooth 0.7 mm gel pens, black ink." },
 ];
+const CATEGORIES = { drinkware: "Drinkware", apparel: "Apparel", electronics: "Electronics", stationery: "Stationery" };
+const FEATURED = ["mug", "tshirt", "headphones", "notebook", "bottle", "speaker"];
 const MAX_QTY = 10;
-const state = { page: "home", cart: [], lastSearch: "" };
+const COUPON = "SAVE10";
+const state = { page: "home", cart: [], lastSearch: "", wishlist: [], sort: "relevance", coupon: "" };
+let pendingError = ""; // shown after the next navigation (e.g. listing-page Add to Cart)
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const product = (id) => CATALOG.find((p) => p.id === id);
+const money = (n) => `$${n.toFixed(2)}`;
 const itemLabel = (item) => `${product(item.product_id).name} (${item.option})`;
+const inStock = (p, option) => p.options.includes(option) && !p.outOfStock.includes(option);
 
 function setError(msg) { $("errors").textContent = msg || ""; }
 function setStatus(msg) { $("status").textContent = msg || ""; }
+
+function productRow(p, quick) {
+  return `<div class="item"><a href="#product/${p.id}">${esc(p.name)}</a>` +
+    ` <span class="muted">- ${money(p.price)}</span>` +
+    (quick ? ` <button data-quick="${p.id}">Add to Cart</button>` : "") + `</div>`;
+}
+
+function sortProducts(list) {
+  const out = [...list];
+  if (state.sort === "price_asc") out.sort((a, b) => a.price - b.price);
+  else if (state.sort === "price_desc") out.sort((a, b) => b.price - a.price);
+  else if (state.sort === "name") out.sort((a, b) => a.name.localeCompare(b.name));
+  return out; // relevance = catalog order
+}
+
+function sortToolbar() {
+  const opts = [["relevance", "Relevance"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"], ["name", "Name A-Z"]];
+  return `<div class="toolbar"><label for="sort">Sort by</label><select id="sort">` +
+    opts.map(([v, t]) => `<option value="${v}"${state.sort === v ? " selected" : ""}>${t}</option>`).join("") +
+    `</select></div>`;
+}
 
 function render() {
   const route = decodeURIComponent((location.hash || "#home").slice(1));
   state.page = route;
   const count = state.cart.reduce((n, i) => n + i.quantity, 0);
   $("cart-link").textContent = `Cart (${count})`;
+  $("wishlist-link").textContent = `Wish List (${state.wishlist.length})`;
   const main = $("main");
 
   if (route === "home") {
-    main.innerHTML = "<h1>Welcome to Mock Shop</h1><h2>Featured products</h2>" +
-      CATALOG.map((p) => `<div><a href="#product/${p.id}">${esc(p.name)}</a></div>`).join("");
+    main.innerHTML = "<h1>Welcome to Mock Shop</h1>" +
+      "<p>Free shipping on orders over $50. Browse by category or search above.</p>" +
+      "<h2>Featured products</h2>" + FEATURED.map((id) => productRow(product(id), false)).join("");
+  } else if (route.startsWith("category/")) {
+    const cat = route.slice("category/".length);
+    if (!CATEGORIES[cat]) { main.innerHTML = "<h1>Category not found</h1>"; return; }
+    const hits = sortProducts(CATALOG.filter((p) => p.category === cat));
+    main.innerHTML = `<h1>${CATEGORIES[cat]}</h1>` + sortToolbar() +
+      `<p class="muted">${hits.length} items</p>` + hits.map((p) => productRow(p, true)).join("");
   } else if (route.startsWith("search/")) {
     const q = route.slice("search/".length).toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
-    const hits = CATALOG.filter((p) => words.some((w) => p.name.toLowerCase().includes(w)));
-    main.innerHTML = `<h1>Results for "${esc(q)}"</h1>` + (hits.length
-      ? hits.map((p) => `<div><a href="#product/${p.id}">${esc(p.name)}</a> - $${p.price.toFixed(2)}</div>`).join("")
-      : "<p>No products found.</p>");
+    const hits = sortProducts(CATALOG.filter((p) =>
+      words.some((w) => p.name.toLowerCase().includes(w) || p.category.includes(w))));
+    main.innerHTML = `<h1>Search results for "${esc(q)}"</h1>` + (hits.length
+      ? sortToolbar() + `<p class="muted">${hits.length} items</p>` + hits.map((p) => productRow(p, true)).join("")
+      : "<p>Your search returned no results.</p>");
   } else if (route.startsWith("product/")) {
     const p = product(route.slice("product/".length));
     if (!p) { main.innerHTML = "<h1>Product not found</h1>"; return; }
+    const related = CATALOG.filter((r) => r.category === p.category && r.id !== p.id).slice(0, 3);
     main.innerHTML = `
       <h1>${esc(p.name)}</h1>
-      <p>Price: $${p.price.toFixed(2)}</p>
+      <p>Price: ${money(p.price)}</p>
+      <p class="muted">${esc(p.description)}</p>
       <label for="option">${esc(p.optionName)}</label>
       <select id="option">
         <option value="">Choose a ${esc(p.optionName.toLowerCase())}</option>
-        ${p.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}
+        ${p.options.map((o) => p.outOfStock.includes(o)
+          ? `<option value="${esc(o)}" disabled>${esc(o)} (out of stock)</option>`
+          : `<option value="${esc(o)}">${esc(o)}</option>`).join("")}
       </select>
       <label for="qty">Quantity</label>
       <input id="qty" type="number" min="1" max="${MAX_QTY}" value="1">
-      <p><button id="add" data-product="${p.id}">Add to Cart</button></p>`;
+      <p class="actions">
+        <button id="add" data-product="${p.id}">Add to Cart</button>
+        <button data-wish="${p.id}">Add to Wish List</button>
+        <button data-compare="${p.id}">Add to Compare</button>
+      </p>
+      <h2>You may also like</h2>` + related.map((r) => productRow(r, false)).join("");
   } else if (route === "cart") {
-    if (!state.cart.length) { main.innerHTML = "<h1>Your cart</h1><p>Your cart is empty.</p>"; return; }
-    main.innerHTML = "<h1>Your cart</h1><table><tr><th>Item</th><th>Quantity</th><th></th></tr>" +
+    if (!state.cart.length) {
+      main.innerHTML = "<h1>Shopping Cart</h1><p>You have no items in your shopping cart.</p>" +
+        '<p><a href="#home">Continue Shopping</a></p>';
+      return;
+    }
+    const subtotal = state.cart.reduce((n, i) => n + i.quantity * product(i.product_id).price, 0);
+    const discount = state.coupon === COUPON ? subtotal * 0.1 : 0;
+    main.innerHTML = "<h1>Shopping Cart</h1><table><tr><th>Item</th><th>Price</th><th>Quantity</th><th></th></tr>" +
       state.cart.map((item, i) => {
         const label = esc(itemLabel(item));
-        return `<tr><td>${label}</td>
+        return `<tr><td>${label}</td><td>${money(product(item.product_id).price)}</td>
           <td><input type="number" min="1" max="${MAX_QTY}" value="${item.quantity}" aria-label="Quantity for ${label}" data-index="${i}"></td>
           <td><button data-update="${i}">Update ${label}</button>
-              <button data-remove="${i}">Remove ${label}</button></td></tr>`;
-      }).join("") + "</table>";
+              <button data-remove="${i}">Remove ${label}</button>
+              <button data-movewish="${i}">Move ${label} to Wish List</button></td></tr>`;
+      }).join("") + "</table>" +
+      `<p>Subtotal: ${money(subtotal)}${discount ? ` &middot; Discount: -${money(discount)}` : ""}` +
+      ` &middot; Order total: ${money(subtotal - discount)}</p>` +
+      `<div class="cart-footer">
+        <label for="coupon">Discount code</label>
+        <input id="coupon" type="text" value="${esc(state.coupon)}" placeholder="Enter discount code">
+        <button id="apply-coupon">Apply Discount</button>
+      </div>
+      <p class="actions">
+        <button id="clear-cart">Clear Shopping Cart</button>
+        <button id="checkout">Proceed to Checkout</button>
+        <a href="#home">Continue Shopping</a>
+      </p>`;
+  } else if (route === "checkout") {
+    main.innerHTML = "<h1>Checkout</h1><p>Checkout is not available in this demo store. Your cart has been kept.</p>" +
+      '<p><a href="#cart">Back to cart</a></p>';
+  } else if (route === "wishlist") {
+    main.innerHTML = "<h1>My Wish List</h1>" + (state.wishlist.length
+      ? state.wishlist.map((id, i) => `<div class="item"><a href="#product/${id}">${esc(product(id).name)}</a>` +
+          ` <button data-unwish="${i}">Remove ${esc(product(id).name)} from Wish List</button></div>`).join("")
+      : "<p>You have no items in your wish list.</p>");
   } else {
     main.innerHTML = "<h1>Page not found</h1>";
   }
@@ -99,12 +222,23 @@ function validQty(raw) {
   return Number.isInteger(n) && n >= 1 && n <= MAX_QTY ? n : null;
 }
 
+function addToCart(p, option, qty) {
+  const existing = state.cart.find((i) => i.product_id === p.id && i.option === option);
+  if (existing) existing.quantity = Math.min(MAX_QTY, existing.quantity + qty);
+  else state.cart.push({ product_id: p.id, option, quantity: qty });
+  setError(""); setStatus(`Added ${qty} x ${p.name} (${option}) to your cart.`);
+}
+
 $("search-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("search").value.trim();
   if (!q) { setError("Please enter a search term."); return; }
   state.lastSearch = q;
   location.hash = "search/" + encodeURIComponent(q);
+});
+
+$("main").addEventListener("change", (e) => {
+  if (e.target.id === "sort") { state.sort = e.target.value; render(); }
 });
 
 $("main").addEventListener("click", (e) => {
@@ -114,37 +248,73 @@ $("main").addEventListener("click", (e) => {
     const option = $("option").value;
     const qty = validQty($("qty").value);
     if (!option) { setError(`Please choose a ${p.optionName.toLowerCase()}.`); return; }
+    if (!inStock(p, option)) { setError(`Sorry, ${p.name} in ${option} is out of stock.`); return; }
     if (qty === null) { setError(`Quantity must be between 1 and ${MAX_QTY}.`); return; }
-    const existing = state.cart.find((i) => i.product_id === p.id && i.option === option);
-    if (existing) existing.quantity = Math.min(MAX_QTY, existing.quantity + qty);
-    else state.cart.push({ product_id: p.id, option, quantity: qty });
-    setError(""); setStatus(`Added ${qty} x ${p.name} (${option}) to your cart.`);
+    addToCart(p, option, qty);
     render();
+  } else if (t.dataset.quick !== undefined) {
+    // Listing-page "Add to Cart": like Magento, a product with options sends you to its page.
+    const p = product(t.dataset.quick);
+    pendingError = `Please choose a ${p.optionName.toLowerCase()} for ${p.name} before adding it to the cart.`;
+    location.hash = `product/${p.id}`;
+  } else if (t.dataset.wish !== undefined) {
+    const p = product(t.dataset.wish);
+    if (!state.wishlist.includes(p.id)) state.wishlist.push(p.id);
+    setError(""); setStatus(`${p.name} has been added to your Wish List.`);
+    render();
+  } else if (t.dataset.compare !== undefined) {
+    setError(""); setStatus(`You added ${product(t.dataset.compare).name} to the comparison list.`);
   } else if (t.dataset.update !== undefined) {
     const i = Number(t.dataset.update);
     const input = document.querySelector(`input[data-index="${i}"]`);
     const qty = validQty(input.value);
     if (qty === null) { setError(`Quantity must be between 1 and ${MAX_QTY}.`); return; }
     state.cart[i].quantity = qty;
-    setError(""); setStatus("Cart updated.");
+    setError(""); setStatus("Shopping cart updated.");
     render();
   } else if (t.dataset.remove !== undefined) {
     const [removed] = state.cart.splice(Number(t.dataset.remove), 1);
     setError(""); setStatus(`Removed ${itemLabel(removed)}.`);
     render();
+  } else if (t.dataset.movewish !== undefined) {
+    const [moved] = state.cart.splice(Number(t.dataset.movewish), 1);
+    if (!state.wishlist.includes(moved.product_id)) state.wishlist.push(moved.product_id);
+    setError(""); setStatus(`${itemLabel(moved)} has been moved to your Wish List.`);
+    render();
+  } else if (t.dataset.unwish !== undefined) {
+    const [id] = state.wishlist.splice(Number(t.dataset.unwish), 1);
+    setError(""); setStatus(`${product(id).name} has been removed from your Wish List.`);
+    render();
+  } else if (t.id === "apply-coupon") {
+    const code = $("coupon").value.trim();
+    if (code.toUpperCase() === COUPON) { state.coupon = COUPON; setError(""); setStatus(`You used coupon code "${COUPON}".`); }
+    else { state.coupon = ""; setStatus(""); setError(`The coupon code "${code}" is not valid.`); }
+    render();
+  } else if (t.id === "clear-cart") {
+    state.cart = [];
+    setError(""); setStatus("You have cleared your shopping cart.");
+    render();
+  } else if (t.id === "checkout") {
+    location.hash = "checkout";
   }
 });
 
-window.addEventListener("hashchange", () => { setError(""); setStatus(""); render(); });
+window.addEventListener("hashchange", () => { setError(pendingError); pendingError = ""; setStatus(""); render(); });
 
 window.shopApi = {
   setState(s) {
     if (s.cart) state.cart = s.cart.map((i) => ({ ...i }));
     if (s.lastSearch !== undefined) state.lastSearch = s.lastSearch;
+    if (s.wishlist) state.wishlist = [...s.wishlist];
     render();
   },
   getState() {
-    return { page: state.page, cart: state.cart.map((i) => ({ ...i })), last_search: state.lastSearch };
+    return {
+      page: state.page,
+      cart: state.cart.map((i) => ({ ...i })),
+      last_search: state.lastSearch,
+      wishlist: [...state.wishlist],
+    };
   },
 };
 
