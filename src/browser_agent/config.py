@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 ActionName = Literal["click", "type", "scroll", "stop"]
@@ -135,6 +135,13 @@ class TrainingConfig(_Section):
     max_env_interactions: int | None = None  # browser-step budget, matched across RL runs
     kl_coef: float = 0.0
     gradient_checkpointing: bool = True
+    warmup_ratio: float = Field(0.1, ge=0.0, lt=1.0)  # linear warmup, then linear decay to 0
+    max_grad_norm: float | None = 1.0  # gradient clipping; null turns it off
+    demos_path: str | None = None  # SFT: demo trajectories.jsonl; null = collect with scripted
+    val_rollouts: bool = True  # SFT: greedy val episodes each epoch to pick the checkpoint
+    tasks_per_update: int = Field(4, ge=1)  # RL: tasks per policy update (x group_size episodes)
+    eval_every: int = Field(5, ge=0)  # RL: validation rollouts every N updates; 0 = start/end only
+    checkpoint_every: int = Field(5, ge=0)  # RL: save the adapter every N updates; 0 = end only
     lora: LoraConfig = Field(default_factory=LoraConfig)
 
 
@@ -241,13 +248,25 @@ def _check_component_names(cfg: Config) -> None:
             )
 
 
+def load_env_file(path: str | Path) -> None:
+    """Load ``.env`` into the environment without overriding variables that are already set.
+
+    Blank entries (``HF_HOME=``, as in ``.env.example``) are skipped: an empty ``HF_HOME``
+    makes Hugging Face cache models in the current directory, and an empty ``HF_TOKEN`` is
+    sent as an invalid token.
+    """
+    for key, value in dotenv_values(path).items():
+        if value and key not in os.environ:
+            os.environ[key] = value
+
+
 def load_config(
     path: str | Path | None = None,
     overrides: Iterable[str] = (),
     env_file: str | Path | None = ".env",
 ) -> Config:
     if env_file and Path(env_file).exists():
-        load_dotenv(env_file, override=False)
+        load_env_file(env_file)
     data: dict[str, Any] = _read_yaml(Path(path)) if path else {}
     for item in overrides:
         data = deep_merge(data, parse_override(item))
