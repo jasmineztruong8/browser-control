@@ -1,0 +1,34 @@
+{
+  "run_id": "20261129-025423-sft",
+  "adapter": "checkpoints/sft",
+  "selected_epoch": 3,
+  "selected": {
+    "val_loss": 0.0006738312540053442,
+    "val_episodes": 16,
+    "val_success_rate": 1.0,
+    "val_mean_reward": 1.0,
+    "val_mean_steps": 4.5625,
+    "val_invalid_action_rate": 0.0,
+    "val_mean_step_latency_s": 0.6219655469588996,
+    "val_rollout_s": 57.9
+  },
+  "base": {
+    "val_loss": 2.2747890121956584,
+    "val_episodes": 16,
+    "val_success_rate": 0.0625,
+    "val_mean_reward": 0.0625,
+    "val_mean_steps": 2.75,
+    "val_invalid_action_rate": 0.2727272727272727,
+    "val_mean_step_latency_s": 1.7082698586590872,
+    "val_rollout_s": 81.5
+  },
+  "train_examples": 296,
+  "val_examples": 73,
+  "sequence_tokens": {
+    "mean": 347,
+    "max": 458
+  },
+  "optimizer_steps": 57,
+  "train_seconds": 513.3,
+  "peak_gpu_memory_gb": 6.39
+}
