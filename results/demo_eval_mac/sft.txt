@@ -1,0 +1,54 @@
+   1/47 ❌ add_mug_green_x3                               12 steps
+   2/47 ❌ add_mug_green_x4                               11 steps
+   3/47 ❌ update_mug_green_3_to_1                        10 steps
+   4/47 ✅ update_mug_green_2_to_1                         4 steps
+   5/47 ❌ remove_mug_green_from_3                         4 steps
+   6/47 ❌ add_travel_mug_blue_x2                         11 steps
+   7/47 ❌ add_travel_mug_blue_x4                         12 steps
+   8/47 ❌ update_travel_mug_blue_4_to_3                   9 steps
+   9/47 ✅ update_travel_mug_blue_1_to_3                   6 steps
+  10/47 ❌ remove_travel_mug_blue_from_3                   5 steps
+  11/47 ❌ add_plastic_bottle_1l_x2                        6 steps
+  12/47 ❌ add_plastic_bottle_1l_x5                       12 steps
+  13/47 ✅ update_plastic_bottle_1l_4_to_3                 4 steps
+  14/47 ❌ update_plastic_bottle_1l_4_to_1                 6 steps
+  15/47 ❌ remove_plastic_bottle_1l_from_3                 4 steps
+  16/47 ❌ add_tshirt_l_x4                                 5 steps
+  17/47 ❌ add_tshirt_l_x5                                 9 steps
+  18/47 ✅ update_tshirt_l_1_to_4                          4 steps
+  19/47 ✅ update_tshirt_l_1_to_5                          4 steps
+  20/47 ✅ remove_tshirt_l_from_3                          3 steps
+  21/47 ✅ add_longsleeve_xl_x2                           11 steps
+  22/47 ✅ add_longsleeve_xl_x5                           11 steps
+  23/47 ❌ update_longsleeve_xl_3_to_2                     7 steps
+  24/47 ❌ update_longsleeve_xl_3_to_5                     8 steps
+  25/47 ✅ remove_longsleeve_xl_from_3                     3 steps
+  26/47 ✅ add_earbuds_white_x3                            6 steps
+  27/47 ✅ add_earbuds_white_x4                            6 steps
+  28/47 ❌ update_earbuds_white_3_to_1                     6 steps
+  29/47 ❌ update_earbuds_white_1_to_5                     4 steps
+  30/47 ❌ remove_earbuds_white_from_3                     8 steps
+  31/47 ❌ add_speaker_teal_x2                            10 steps
+  32/47 ❌ add_speaker_teal_x5                             7 steps
+  33/47 ❌ update_speaker_teal_5_to_3                      4 steps
+  34/47 ❌ update_speaker_teal_2_to_4                      6 steps
+  35/47 ❌ remove_speaker_teal_from_3                      5 steps
+  36/47 ✅ add_hardcover_notebook_a4_x1                    5 steps
+  37/47 ✅ add_hardcover_notebook_a4_x4                    6 steps
+  38/47 ❌ update_hardcover_notebook_a4_1_to_2             8 steps
+  39/47 ✅ update_hardcover_notebook_a4_3_to_5             4 steps
+  40/47 ❌ remove_hardcover_notebook_a4_from_3             3 steps
+  41/47 ✅ add_pens_10pack_x1                              8 steps
+  42/47 ❌ add_pens_10pack_x5                             12 steps
+  43/47 ✅ update_pens_10pack_2_to_3                       4 steps
+  44/47 ❌ update_pens_10pack_5_to_2                       5 steps
+  45/47 ❌ remove_pens_10pack_from_3                       4 steps
+  46/47 ❌ swap_travel_mug_blue_for_mug_set_4pack_x2       4 steps
+  47/47 ❌ swap_plastic_bottle_1l_for_travel_mug_black_x1  5 steps
+
+Test success: 16/47 (34%)
+  add_to_cart      7/18
+  update_quantity  7/18
+  remove_item      2/9
+  swap_item        0/2
+Mean steps 6.6, invalid-action rate 13%, model time per step 0.42 s
