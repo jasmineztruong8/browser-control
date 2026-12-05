@@ -95,3 +95,33 @@ def test_report_tables_every_variant_against_the_baseline(tmp_path):
     assert "| `combined` |" in md and "| 336 | -40% |" in md
     assert "| `combined` | 0 | 1/1 |  | 1/1 |  |" in md
     assert (out / "results.csv").read_text().count("\n") == 3
+
+
+def test_report_adds_throughput_from_rl_runs(tmp_path):
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    test_summary = {
+        "episodes": 1,
+        "success_rate": 1.0,
+        "mean_prompt_tokens": 500,
+        "mean_step_latency_s": 0.7,
+        "mean_steps": 2,
+        "invalid_action_rate": 0.0,
+    }
+    _write_run(runs, "tok_baseline_s0_test", test_summary, [("add_to_cart", True)])
+    for variant, iph, gen in [("baseline", 3000, 0.5), ("combined", 3600, 0.4)]:
+        d = runs / f"20261205-130000-tok_{variant}_s0_rl"
+        d.mkdir()
+        summary = {"interactions": 4, "updates": 1, "train_seconds": 10.0}
+        summary |= {"interactions_per_hour": iph, "peak_gpu_memory_gb": 12.0}
+        (d / "summary.json").write_text(json.dumps(summary))
+        train = {"type": "train", "rollout_s": 4.0, "update_s": 2.0, "success_rate": 0.5}
+        metrics = [{"type": "eval"}, train]
+        (d / "metrics.jsonl").write_text("\n".join(json.dumps(m) for m in metrics))
+        step = {"latency_s": gen, "prompt_tokens": 400}
+        (d / "rollouts.jsonl").write_text(json.dumps({"steps": [step] * 4}))
+    out = tmp_path / "out"
+    assert token_ablation_report.main([str(runs), "--out", str(out)]) == 0
+    md = (out / "summary.md").read_text()
+    assert "| `combined` | 3,600 | +20% | 400 | 0.400 | 0.600 | 0.500 | 12.0 | 1.39 |" in md
+    assert (out / "throughput.csv").read_text().count("\n") == 3

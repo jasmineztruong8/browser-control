@@ -2,9 +2,10 @@
 
     python scripts/token_ablation_report.py runs/gcp     # writes results/token_ablation/
 
-Reads the latest ``<timestamp>-tok_<variant>_s<seed>`` (SFT) and ``..._test`` (evaluation) run of
-each variant and seed, and writes ``results.csv`` (one row per run) and ``summary.md`` (mean over
-seeds per variant, with token savings relative to the baseline).
+Reads the latest ``<timestamp>-tok_<variant>_s<seed>`` (SFT), ``..._test`` (evaluation) and
+``..._rl`` (throughput) run of each variant and seed, and writes ``results.csv`` (one row per SFT
+run), ``throughput.csv`` (one row per RL run) and ``summary.md`` (means over seeds, with changes
+relative to the baseline).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-RUN_RE = re.compile(r"^\d{8}-\d{6}-tok_(?P<variant>.+)_s(?P<seed>\d+)(?P<test>_test)?$")
+RUN_RE = re.compile(r"^\d{8}-\d{6}-tok_(?P<variant>.+)_s(?P<seed>\d+)(?P<kind>_test|_rl)?$")
 FAMILIES = ["add_to_cart", "update_quantity", "remove_item", "swap_item"]
 DESCRIPTIONS = {
     "baseline": "current prompt",
@@ -31,12 +32,12 @@ DESCRIPTIONS = {
 }
 
 
-def latest_runs(runs_dir: Path) -> dict[tuple[str, int, bool], Path]:
+def latest_runs(runs_dir: Path) -> dict[tuple[str, int, str], Path]:
     runs = {}
     for d in sorted(p for p in runs_dir.iterdir() if (p / "summary.json").exists()):
         m = RUN_RE.match(d.name)
         if m:  # sorted by timestamp, so a later run of the same name replaces an earlier one
-            runs[(m["variant"], int(m["seed"]), bool(m["test"]))] = d
+            runs[(m["variant"], int(m["seed"]), m["kind"] or "")] = d
     return runs
 
 
@@ -53,11 +54,11 @@ def family_successes(test_dir: Path) -> dict[str, str]:
 def collect(runs_dir: Path) -> list[dict]:
     runs = latest_runs(runs_dir)
     rows = []
-    for (variant, seed, is_test), test_dir in sorted(runs.items()):
-        if not is_test:
+    for (variant, seed, kind), test_dir in sorted(runs.items()):
+        if kind != "_test":
             continue
         test = json.loads((test_dir / "summary.json").read_text())
-        sft_dir = runs.get((variant, seed, False))
+        sft_dir = runs.get((variant, seed, ""))
         sft = json.loads((sft_dir / "summary.json").read_text()) if sft_dir else {}
         rows.append(
             {
@@ -78,6 +79,87 @@ def collect(runs_dir: Path) -> list[dict]:
             }
         )
     return rows
+
+
+def _jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def collect_throughput(runs_dir: Path) -> list[dict]:
+    """One row per RL run: interactions per GPU hour and where the time of an interaction goes."""
+    rows = []
+    for (variant, seed, kind), rl_dir in sorted(latest_runs(runs_dir).items()):
+        if kind != "_rl":
+            continue
+        summary = json.loads((rl_dir / "summary.json").read_text())
+        updates = [m for m in _jsonl(rl_dir / "metrics.jsonl") if m.get("type") == "train"]
+        steps = [s for t in _jsonl(rl_dir / "rollouts.jsonl") for s in t["steps"]]
+        n = summary["interactions"]
+        rollout_s = sum(u["rollout_s"] for u in updates)
+        generation_s = sum(s.get("latency_s") or 0 for s in steps)
+        prompt_tokens = [s["prompt_tokens"] for s in steps if s.get("prompt_tokens") is not None]
+        rows.append(
+            {
+                "variant": variant,
+                "seed": seed,
+                "interactions": n,
+                "updates": summary["updates"],
+                "train_s": summary["train_seconds"],
+                "interactions_per_hour": summary["interactions_per_hour"],
+                "prompt_tokens_per_step": statistics.mean(prompt_tokens) if prompt_tokens else None,
+                "generation_s_per_step": generation_s / n,
+                "browser_s_per_step": (rollout_s - generation_s) / n,
+                "update_s_per_step": sum(u["update_s"] for u in updates) / n,
+                "rollout_success_rate": statistics.mean(u["success_rate"] for u in updates),
+                "peak_gpu_gb": summary["peak_gpu_memory_gb"],
+            }
+        )
+    return rows
+
+
+def throughput_markdown(rows: list[dict]) -> str:
+    by_variant: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by_variant[r["variant"]].append(r)
+    order = [v for v in DESCRIPTIONS if v in by_variant] + sorted(
+        v for v in by_variant if v not in DESCRIPTIONS
+    )
+    base = _mean(by_variant.get("baseline", []), "interactions_per_hour")
+    lines = [
+        "## Training throughput",
+        "",
+        f"GRPO with the subgoal reward (condition D) from each variant's SFT adapter, same prompt, "
+        f"about {rows[0]['interactions']:,} browser interactions per run (each run finishes its "
+        "last update past the budget), nothing else on the GPU. "
+        "Validation is excluded from the time. Seconds per step split one interaction into "
+        "generating the action, the browser (and everything else in the rollout), and its share "
+        "of the gradient update.",
+        "",
+        "| Variant | Interactions / GPU hour | vs base | Prompt tokens / step | Generation s / step "
+        "| Browser s / step | Update s / step | Peak GPU (GB) | GPU hours for 5,000 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for v in order:
+        rs = by_variant[v]
+        iph = _mean(rs, "interactions_per_hour")
+        change = f"{iph / base - 1:+.0%}" if base and iph else ""
+        lines.append(
+            f"| `{v}` | {_fmt(iph, ',.0f')} | {change} "
+            f"| {_fmt(_mean(rs, 'prompt_tokens_per_step'), '.0f')} "
+            f"| {_fmt(_mean(rs, 'generation_s_per_step'), '.3f')} "
+            f"| {_fmt(_mean(rs, 'browser_s_per_step'), '.3f')} "
+            f"| {_fmt(_mean(rs, 'update_s_per_step'), '.3f')} "
+            f"| {_fmt(_mean(rs, 'peak_gpu_gb'), '.1f')} "
+            f"| {_fmt(5000 / iph if iph else None, '.2f')} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _write_csv(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def _mean(rows: list[dict], key: str) -> float | None:
@@ -154,15 +236,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No finished tok_* test runs in {args.runs_dir}")
         return 1
     args.out.mkdir(parents=True, exist_ok=True)
-    with (args.out / "results.csv").open("w", newline="") as f:
-        fields = list(dict.fromkeys(k for r in rows for k in r))
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    _write_csv(args.out / "results.csv", rows)
     md = summary_markdown(rows)
+    throughput = collect_throughput(args.runs_dir)
+    if throughput:
+        _write_csv(args.out / "throughput.csv", throughput)
+        md += "\n" + throughput_markdown(throughput)
     (args.out / "summary.md").write_text(md)
     print(md)
-    print(f"Wrote {args.out}/results.csv and {args.out}/summary.md")
+    print(f"Wrote {', '.join(sorted(f.name for f in args.out.iterdir()))} to {args.out}")
     return 0
 
 

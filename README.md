@@ -106,7 +106,13 @@ bash scripts/token_ablation.sh                                     # on the GPU 
 python scripts/token_ablation_report.py runs/gcp                   # here, after scripts/gcp/vm.sh fetch
 ```
 
-The report writes `results/token_ablation/summary.md` (test success, prompt tokens per step, SFT tokens per example, step latency and SFT time per variant, with the change against the baseline) and `results.csv` (one row per run). Run summaries now include `mean_prompt_tokens` and `mean_completion_tokens`.
+To measure what the shorter prompt buys in training speed, run a short GRPO run (condition D, 1,000 interactions, about 25 minutes each) from the `baseline` and `combined` SFT adapters, with nothing else on the GPU:
+
+```bash
+bash scripts/token_ablation.sh throughput                          # on the GPU VM, after the SFT sweep
+```
+
+The report writes `results/token_ablation/summary.md` (test success, prompt tokens per step, SFT tokens per example, step latency and SFT time per variant, with the change against the baseline) and `results.csv` (one row per run). With throughput runs present it adds a table of browser interactions per GPU hour, split into generation, browser and gradient-update seconds per step, and `throughput.csv`. Run summaries now include `mean_prompt_tokens` and `mean_completion_tokens`.
 
 ## Compute pilot
 
