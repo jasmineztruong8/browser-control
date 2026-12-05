@@ -7,6 +7,7 @@ can act on it by id. Ids are re-assigned on every observation (in DOM order).
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit, urlunsplit
 
 from browser_agent.config import ObservationConfig
 from browser_agent.types import Element, Observation
@@ -97,6 +98,24 @@ def _truncate(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: max(0, limit - 1)] + "…"
 
 
+def relative_url(url: str) -> str:
+    """The URL without scheme and host, and for ``file://`` pages without the directories.
+
+    ``file:///home/me/repo/.../mock_shop.html#cart`` becomes ``mock_shop.html#cart``, so the
+    prompt no longer depends on where the repo is checked out.
+    """
+    u = urlsplit(url)
+    path = u.path.rsplit("/", 1)[-1] if u.scheme == "file" else u.path
+    return urlunsplit(("", "", path, u.query, u.fragment))
+
+
+def remove_labels(text: str, labels: list[str]) -> str:
+    """The page text without the strings already listed as element labels or options."""
+    for label in sorted({x for x in labels if len(x) > 2}, key=len, reverse=True):
+        text = text.replace(label, " ")
+    return " ".join(text.split())
+
+
 def observe(page: Page, cfg: ObservationConfig) -> Observation:
     raw = page.evaluate(
         _EXTRACT_JS,
@@ -121,11 +140,16 @@ def observe(page: Page, cfg: ObservationConfig) -> Observation:
                 options=options,
             )
         )
+    page_text = raw["page_text"]
+    if cfg.dedupe_page_text:
+        labels = [e["label"] for e in raw["elements"]]
+        labels += [o for e in raw["elements"] for o in e.get("options") or []]
+        page_text = remove_labels(page_text, labels)
     return Observation(
-        url=page.url,
+        url=relative_url(page.url) if cfg.relative_url else page.url,
         title=raw["title"],
         elements=elements,
-        page_text=_truncate(raw["page_text"], cfg.max_page_text_chars),
+        page_text=_truncate(page_text, cfg.max_page_text_chars),
         errors=raw["errors"][: cfg.max_errors],
     )
 

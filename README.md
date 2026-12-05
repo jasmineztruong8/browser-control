@@ -86,6 +86,28 @@ python -m browser_agent.training.rl --config experiments/configs/rloo.yaml --set
   training.tasks_per_update=1 training.eval_every=1 tasks.limit=3
 ```
 
+## Token-optimization ablation
+
+On the v2 shop the prompt is about 560 tokens per step: element list 36%, system prompt 25%, page text 20% (mostly the element labels again), URL 6% (the full path of the repo on the machine). Each variant below shortens one part. `scripts/token_ablation.sh` trains an SFT adapter per variant and seed (the `sft_v1` setup of `results/v2_sft_vs_rl`) and evaluates it on the 47 v2 test tasks with the same prompt, about 15 minutes per run on an L4:
+
+| Variant | Override |
+| --- | --- |
+| `baseline` | none |
+| `relative_url` | `observation.relative_url=true` |
+| `dedupe_text` | `observation.dedupe_page_text=true` |
+| `text_300` | `observation.max_page_text_chars=300` |
+| `no_text` | `observation.include_page_text=false` |
+| `minimal_system` | `prompt.template_dir=experiments/prompts/minimal` |
+| `history_1` | `agent.history_length=1` |
+| `combined` | `relative_url` + `dedupe_text` + `minimal_system` |
+
+```bash
+bash scripts/token_ablation.sh                                     # on the GPU VM, in tmux
+python scripts/token_ablation_report.py runs/gcp                   # here, after scripts/gcp/vm.sh fetch
+```
+
+The report writes `results/token_ablation/summary.md` (test success, prompt tokens per step, SFT tokens per example, step latency and SFT time per variant, with the change against the baseline) and `results.csv` (one row per run). Run summaries now include `mean_prompt_tokens` and `mean_completion_tokens`.
+
 ## Compute pilot
 
 [`notebooks/compute_pilot.ipynb`](notebooks/compute_pilot.ipynb) checks that the model trains on a Colab GPU and measures the cost of each stage: memory, SFT step time, rollout and RL-update time, and an adapter save/reload. It ends with RL interactions per GPU hour and the GPU hours for a given budget. Results are written to `runs/<timestamp>-pilot/`. You can run it in two places:

@@ -142,7 +142,16 @@ def summarize(trajectories: list[Trajectory]) -> dict[str, Any]:
             if total_steps
             else 0.0
         ),
+        "mean_prompt_tokens": _mean_tokens(trajectories, "prompt_tokens"),
+        "mean_completion_tokens": _mean_tokens(trajectories, "completion_tokens"),
     }
+
+
+def _mean_tokens(trajectories: list[Trajectory], field: str) -> float | None:
+    """Mean tokens per model call; None for policies that don't count tokens (scripted)."""
+    counts = [getattr(s, field) for t in trajectories for s in t.steps]
+    counts = [c for c in counts if c is not None]
+    return sum(counts) / len(counts) if counts else None
 
 
 def main(argv: list[str] | None = None) -> int:
