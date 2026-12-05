@@ -126,9 +126,16 @@ Shared by the SFT and RL trainers.
 | `batch_size` | `4` | Per-device batch size |
 | `grad_accum_steps` | `4` | Gradient accumulation steps |
 | `group_size` | `4` | Rollouts per task for the RLOO / GRPO baseline |
-| `max_env_interactions` | `null` | Browser-step budget, matched across RL conditions |
+| `max_env_interactions` | `null` | Browser-step budget for RL training rollouts (validation episodes don't count). Required by the RL trainer so Conditions B, C and D get the same budget; `rloo.yaml` sets 5000 and the GRPO configs inherit it |
 | `kl_coef` | `0.0` | KL penalty to the reference policy |
 | `gradient_checkpointing` | `true` | Trade compute for memory |
+| `warmup_ratio` | `0.1` | Fraction of optimizer steps with linear LR warmup; the LR then decays linearly to 0 |
+| `max_grad_norm` | `1.0` | Gradient clipping norm. `null` turns clipping off |
+| `demos_path` | `null` | SFT: a `trajectories.jsonl` of demonstrations. `null` collects them with the scripted policy on the `train` and `val` splits of `tasks.path` |
+| `val_rollouts` | `true` | SFT: after each epoch, run greedy episodes on the `val` split and keep the checkpoint with the highest success (ties go to lower validation loss). `false` selects by validation loss only |
+| `tasks_per_update` | `4` | RL: tasks sampled per policy update. Episodes per update = this × `group_size` |
+| `eval_every` | `5` | RL: run greedy `val` episodes every N updates (always at the start and end). `0` = start and end only |
+| `checkpoint_every` | `5` | RL: save the adapter every N updates (always at the end, and whenever a validation runs). `0` = end only |
 | `lora.r`, `lora.alpha`, `lora.dropout`, `lora.target_modules` | `16`, `32`, `0.05`, `[q_proj, k_proj, v_proj, o_proj]` | LoRA adapter settings |
 
 ## Adding a new key
