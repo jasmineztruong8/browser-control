@@ -42,6 +42,15 @@ pytest -q
 ruff check src tests
 ```
 
+## Demo
+
+Watch the trained agent shop in a visible browser. This runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[train]"` and the adapters in `checkpoints/`. See [demo/README.md](demo/README.md).
+
+```bash
+python demo/run.py --compare   # the SFT adapter, then the RL adapter, on held-out tasks
+python demo/run.py --eval      # success rate and timing over all 47 test tasks
+```
+
 ## Compute pilot
 
 [`notebooks/compute_pilot.ipynb`](notebooks/compute_pilot.ipynb) checks that the model trains on a Colab GPU and measures the cost of each stage: memory, SFT step time, rollout and RL-update time, and an adapter save/reload. It ends with RL interactions per GPU hour and the GPU hours for a given budget. Results are written to `runs/<timestamp>-pilot/`. You can run it in two places:
