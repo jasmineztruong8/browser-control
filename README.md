@@ -114,6 +114,12 @@ bash scripts/token_ablation.sh throughput                          # on the GPU 
 
 The report writes `results/token_ablation/summary.md` (test success, prompt tokens per step, SFT tokens per example, step latency and SFT time per variant, with the change against the baseline) and `results.csv` (one row per run). With throughput runs present it adds a table of browser interactions per GPU hour, split into generation, browser and gradient-update seconds per step, and `throughput.csv`. Run summaries now include `mean_prompt_tokens` and `mean_completion_tokens`.
 
+To publish the runs behind the report (configs, metrics, demos and every test trajectory) to an existing Hugging Face dataset, after `hf auth login`:
+
+```bash
+bash scripts/hf_upload_results.sh <user>/<dataset>                 # DRY_RUN=1 lists the files first
+```
+
 ## Compute pilot
 
 [`notebooks/compute_pilot.ipynb`](notebooks/compute_pilot.ipynb) checks that the model trains on a Colab GPU and measures the cost of each stage: memory, SFT step time, rollout and RL-update time, and an adapter save/reload. It ends with RL interactions per GPU hour and the GPU hours for a given budget. Results are written to `runs/<timestamp>-pilot/`. You can run it in two places:
