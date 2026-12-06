@@ -98,6 +98,10 @@ def collect_throughput(runs_dir: Path) -> list[dict]:
         rollout_s = sum(u["rollout_s"] for u in updates)
         generation_s = sum(s.get("latency_s") or 0 for s in steps)
         prompt_tokens = [s["prompt_tokens"] for s in steps if s.get("prompt_tokens") is not None]
+        trained = [u for u in updates if u.get("sequences")]
+        step_s = [
+            (u["rollout_s"] + u["update_s"]) / u["env_steps"] for u in updates if u["env_steps"]
+        ]
         rows.append(
             {
                 "variant": variant,
@@ -106,10 +110,22 @@ def collect_throughput(runs_dir: Path) -> list[dict]:
                 "updates": summary["updates"],
                 "train_s": summary["train_seconds"],
                 "interactions_per_hour": summary["interactions_per_hour"],
+                # A few slow updates (browser hiccups) move the mean; the median update doesn't.
+                "interactions_per_hour_median": 3600 / statistics.median(step_s)
+                if step_s
+                else None,
                 "prompt_tokens_per_step": statistics.mean(prompt_tokens) if prompt_tokens else None,
                 "generation_s_per_step": generation_s / n,
                 "browser_s_per_step": (rollout_s - generation_s) / n,
                 "update_s_per_step": sum(u["update_s"] for u in updates) / n,
+                # Updates without reward variance train nothing, so time per step depends on luck;
+                # time per trained sequence depends only on its length.
+                "update_s_per_sequence": (
+                    sum(u["update_s"] for u in trained) / sum(u["sequences"] for u in trained)
+                    if trained
+                    else None
+                ),
+                "updates_with_signal": len(trained),
                 "rollout_success_rate": statistics.mean(u["success_rate"] for u in updates),
                 "peak_gpu_gb": summary["peak_gpu_memory_gb"],
             }
@@ -124,33 +140,40 @@ def throughput_markdown(rows: list[dict]) -> str:
     order = [v for v in DESCRIPTIONS if v in by_variant] + sorted(
         v for v in by_variant if v not in DESCRIPTIONS
     )
-    base = _mean(by_variant.get("baseline", []), "interactions_per_hour")
+    base_rows = by_variant.get("baseline", [])
+    base = {
+        k: _mean(base_rows, k) for k in ("interactions_per_hour", "interactions_per_hour_median")
+    }
+
+    def change(value: float | None, key: str) -> str:
+        return f"{value / base[key] - 1:+.0%}" if value and base[key] else ""
+
     lines = [
         "## Training throughput",
         "",
         f"GRPO with the subgoal reward (condition D) from each variant's SFT adapter, same prompt, "
         f"about {rows[0]['interactions']:,} browser interactions per run (each run finishes its "
         "last update past the budget), nothing else on the GPU. "
-        "Validation is excluded from the time. Seconds per step split one interaction into "
-        "generating the action, the browser (and everything else in the rollout), and its share "
-        "of the gradient update.",
+        "Validation is excluded from the time. Throughput is given over the whole run and from "
+        "the median update, which a few slow updates don't move. Update time is per trained "
+        "sequence, since updates without reward variance train nothing.",
         "",
-        "| Variant | Interactions / GPU hour | vs base | Prompt tokens / step | Generation s / step "
-        "| Browser s / step | Update s / step | Peak GPU (GB) | GPU hours for 5,000 |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Variant | Interactions / GPU hour | vs base | From median update | vs base "
+        "| Prompt tokens / step | Generation s / step | Update s / trained sequence "
+        "| Updates with signal | Peak GPU (GB) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for v in order:
         rs = by_variant[v]
-        iph = _mean(rs, "interactions_per_hour")
-        change = f"{iph / base - 1:+.0%}" if base and iph else ""
+        iph, med = _mean(rs, "interactions_per_hour"), _mean(rs, "interactions_per_hour_median")
+        updates = "/".join(f"{r['updates_with_signal']} of {r['updates']}" for r in rs)
         lines.append(
-            f"| `{v}` | {_fmt(iph, ',.0f')} | {change} "
+            f"| `{v}` | {_fmt(iph, ',.0f')} | {change(iph, 'interactions_per_hour')} "
+            f"| {_fmt(med, ',.0f')} | {change(med, 'interactions_per_hour_median')} "
             f"| {_fmt(_mean(rs, 'prompt_tokens_per_step'), '.0f')} "
             f"| {_fmt(_mean(rs, 'generation_s_per_step'), '.3f')} "
-            f"| {_fmt(_mean(rs, 'browser_s_per_step'), '.3f')} "
-            f"| {_fmt(_mean(rs, 'update_s_per_step'), '.3f')} "
-            f"| {_fmt(_mean(rs, 'peak_gpu_gb'), '.1f')} "
-            f"| {_fmt(5000 / iph if iph else None, '.2f')} |"
+            f"| {_fmt(_mean(rs, 'update_s_per_sequence'), '.3f')} "
+            f"| {updates} | {_fmt(_mean(rs, 'peak_gpu_gb'), '.1f')} |"
         )
     return "\n".join(lines) + "\n"
 

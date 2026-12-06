@@ -116,6 +116,7 @@ def test_report_adds_throughput_from_rl_runs(tmp_path):
         summary |= {"interactions_per_hour": iph, "peak_gpu_memory_gb": 12.0}
         (d / "summary.json").write_text(json.dumps(summary))
         train = {"type": "train", "rollout_s": 4.0, "update_s": 2.0, "success_rate": 0.5}
+        train |= {"env_steps": 4, "sequences": 4}
         metrics = [{"type": "eval"}, train]
         (d / "metrics.jsonl").write_text("\n".join(json.dumps(m) for m in metrics))
         step = {"latency_s": gen, "prompt_tokens": 400}
@@ -123,5 +124,5 @@ def test_report_adds_throughput_from_rl_runs(tmp_path):
     out = tmp_path / "out"
     assert token_ablation_report.main([str(runs), "--out", str(out)]) == 0
     md = (out / "summary.md").read_text()
-    assert "| `combined` | 3,600 | +20% | 400 | 0.400 | 0.600 | 0.500 | 12.0 | 1.39 |" in md
+    assert "| `combined` | 3,600 | +20% | 2,400 | +0% | 400 | 0.400 | 0.500 | 1 of 1 | 12.0 |" in md
     assert (out / "throughput.csv").read_text().count("\n") == 3
