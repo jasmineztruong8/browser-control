@@ -52,6 +52,41 @@ A free-text instruction starts with an empty cart. It has no automatic check, so
 
 The model was trained on the shop's own products. Instructions about them, such as mugs, bottles, speakers, pens and t-shirts, are the representative use case.
 
+## Side-by-side replay: decisions and tokens per step
+
+`demo/replay.py` plays back recorded test episodes of several agents next to each other on the same task. Each column shows the shop page with a cursor that moves to the element the agent picked and clicks or types there. Below the page it shows the model's action, the element it targets, the prompt tokens the model read for that step, a log of every step with its token count, and a running token total. At the end it shows whether the cart matches the goal.
+
+It needs no model or GPU. A rollout's `trajectories.jsonl` already holds each step's observation, reply and token count. The script re-runs the recorded actions on the mock shop to take screenshots, and warns if a page differs from the recording. The output is `demo/out/<task>.html`, a self-contained player: space plays, the arrow keys step, and it fits any screen. Add `--video` to also get `demo/out/<task>.mp4` (1920×1080, about 30 s, needs `ffmpeg`).
+
+```bash
+# Which tasks show a difference? Lists tasks where the runs disagree, then the largest token gaps
+python demo/replay.py --suggest "Full prompt=runs/gcp/<ts>-tok_baseline_s0_test" \
+                                "Token-optimized=runs/gcp/<ts>-tok_combined_s0_test"
+
+# Player plus video for one task; 2 to 5 runs, each LABEL=RUN_DIR
+python demo/replay.py --task add_pens_10pack_x5 --video \
+  "SFT · full prompt=runs/gcp/<ts>-tok_baseline_s0_test" \
+  "SFT · token-optimized=runs/gcp/<ts>-tok_combined_s0_test" \
+  "RLOO=runs/demo_rloo" "GRPO + subgoal=runs/demo_grpo_subgoal"
+```
+
+Any folder written by `python -m browser_agent.rollout` works as a run, and so does `demo/run.py --eval --save <folder>`. To get runs for the RL adapters, use one of these:
+
+- **On the GPU VM, with the adapters in `checkpoints/`**, greedy on the 47 test tasks, as in the results. Each run takes about 5 minutes:
+
+  ```bash
+  for c in sft rloo grpo_binary grpo_subgoal; do
+    python -m browser_agent.rollout --config experiments/configs/rloo.yaml --set run.name=demo_$c \
+      tasks.path=data/tasks/mock_shop_v2.json tasks.split=test policy.adapter_path=checkpoints/$c \
+      policy.temperature=0
+  done   # then on your machine: scripts/gcp/vm.sh fetch
+  ```
+
+- **On a Mac with the adapters:** `python demo/run.py --eval --adapter checkpoints/rloo --save runs/demo_rloo`. It applies the same NF4 rounding as the live demo.
+- **No adapters at hand:** train them again on the VM, about 1.7 hours each at the 5,000-interaction budget. Use `training.init_checkpoint=checkpoints/<sft adapter>` and `run.name=<condition>`, as in [results/v2_sft_vs_rl](../results/v2_sft_vs_rl/README.md#reproducing).
+
+Labels are free text, so say what differs: the training method, the prompt, or both. A run evaluated with a different prompt variant needs the same observation and prompt overrides it was trained with. `scripts/token_ablation.sh` (on the `feature/token-optimization` branch) shows them for each variant.
+
 ## Measured on a MacBook Pro (M5 Pro, 48 GB)
 
 These numbers come from `python demo/run.py --eval`, which runs all 47 held-out test tasks with greedy decoding. They use bf16 with NF4 rounding. The L4 column is the 4-bit result from [results/v2_sft_vs_rl](../results/v2_sft_vs_rl/README.md).

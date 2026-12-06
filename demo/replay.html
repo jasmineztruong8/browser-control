@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent replay</title>
+<!-- Template for demo/replay.py, which replaces the DATA placeholder with the replayed runs. -->
+<style>
+  :root {
+    --paper: #f5f4ef; --card: #fff; --line: #e3e1d9; --ink: #1d1d1f; --muted: #6b6a65;
+    --accent: #e8590c; --tok: #3b5bdb; --ok: #2b8a3e; --bad: #c92a2a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #2a2a2a; overflow: hidden; }
+  body { font: 16px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+    background: var(--paper); padding: 34px 40px 28px; display: flex; flex-direction: column;
+  }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+  .eyebrow { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: 40px; font-weight: 650; letter-spacing: -.01em; margin-top: 6px; }
+  .carts { font-size: 17px; color: var(--muted); text-align: right; white-space: nowrap; }
+  .carts b { color: var(--ink); font-weight: 600; }
+  #cols { flex: 1; display: grid; gap: 22px; margin-top: 22px; min-height: 0; }
+  .col {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    display: flex; flex-direction: column; min-height: 0; gap: 12px;
+  }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .label { font-size: 23px; font-weight: 650; }
+  .meta { font-size: 14px; color: var(--muted); text-align: right; }
+  .screen {
+    position: relative; width: 100%; align-self: center; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--line); flex: none;
+  }
+  .screen img { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+  .screen img.on { visibility: visible; }
+  .box { position: absolute; border: 3px solid var(--accent); border-radius: 4px; display: none; }
+  .cursor { position: absolute; width: 26px; height: 26px; margin: -3px 0 0 -5px; display: none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+  .ripple { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px;
+    border: 3px solid var(--accent); border-radius: 50%; display: none; }
+  .chip { position: absolute; background: var(--ink); color: #fff; font: 600 15px var(--mono);
+    padding: 5px 10px; border-radius: 6px; display: none; white-space: nowrap; }
+  .verdict { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px; color: #fff;
+    font-size: 19px; font-weight: 650; display: none; }
+  .verdict small { display: block; font-size: 14px; font-weight: 450; opacity: .92; margin-top: 2px; }
+  .decision { border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; min-height: 92px; flex: none; }
+  .decision .row1 { display: flex; justify-content: space-between; align-items: baseline; }
+  .stepno { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .tokens { font-size: 15px; color: var(--muted); }
+  .tokens b { font-size: 26px; color: var(--tok); font-variant-numeric: tabular-nums; }
+  .action { font: 600 20px var(--mono); margin-top: 4px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .target { font-size: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .error { font-size: 15px; color: var(--bad); font-weight: 600; }
+  .trail { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .trail.over { mask-image: linear-gradient(to bottom, transparent 0, #000 34px); }
+  .trail .r { display: grid; grid-template-columns: 26px 1fr 92px 46px; align-items: center; gap: 8px;
+    font-size: 14px; }
+  .trail .n { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .trail .a { font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trail .a.err { color: var(--bad); }
+  .trail .bar { height: 10px; background: var(--tok); border-radius: 2px; opacity: .8; }
+  .trail .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .total { flex: none; }
+  .total .row1 { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); }
+  .total b { color: var(--ink); font-size: 22px; font-variant-numeric: tabular-nums; }
+  .track { height: 14px; background: #ecebe5; border-radius: 7px; margin-top: 5px; overflow: hidden; }
+  .fill { height: 100%; background: var(--tok); border-radius: 7px; }
+  footer { margin-top: 14px; font-size: 15px; color: var(--muted); display: flex; justify-content: space-between; }
+  #controls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex;
+    gap: 10px; align-items: center; background: rgba(20,20,20,.82); color: #fff; padding: 8px 14px;
+    border-radius: 10px; font-size: 14px; z-index: 9; }
+  #controls button { background: none; border: 1px solid #888; color: #fff; border-radius: 6px;
+    padding: 4px 10px; font: inherit; cursor: pointer; }
+  #controls input { width: 360px; }
+  .video #controls { display: none; }
+  @media (prefers-reduced-motion: reduce) { .ripple { display: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div>
+      <div class="eyebrow">Held-out test task · replay of recorded greedy test episodes</div>
+      <h1 id="task"></h1>
+    </div>
+    <div class="carts" id="carts"></div>
+  </header>
+  <main id="cols"></main>
+  <footer>
+    <span>Tokens = prompt tokens the model reads to choose each action. Its reply is one short action.</span>
+    <span id="clock"></span>
+  </footer>
+</div>
+<div id="controls">
+  <button id="prev" title="Previous step (←)">◀</button>
+  <button id="play" title="Play / pause (space)">Play</button>
+  <button id="next" title="Next step (→)">▶</button>
+  <input id="scrub" type="range" min="0" step="0.01" aria-label="Time">
+</div>
+<script>
+const DATA = /*DATA*/null;
+const [VW, VH] = DATA.viewport;
+const agents = DATA.agents;
+const maxSteps = Math.max(...agents.map(a => a.steps.length));
+const BEATS = maxSteps + 2.5;  // one intro beat, one beat per step, then a hold on the results
+const total = a => a.steps.reduce((s, f) => s + (f.tokens || 0), 0);
+const maxTotal = Math.max(...agents.map(total), 1);
+const maxStep = Math.max(...agents.flatMap(a => a.steps.map(f => f.tokens || 0)), 1);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const ENDING = { stop: "agent stopped", max_steps: "ran out of steps", invalid_limit: "too many failed actions" };
+const CURSOR = `<svg viewBox="0 0 24 24"><path d="M4 2l16 11-7 1.5 4 7.5-3 1.5-4-7.5L4 21z"
+  fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
+document.getElementById("task").textContent = DATA.task;
+document.getElementById("carts").innerHTML =
+  `Cart at start: <b>${DATA.start_cart}</b>` + (DATA.expected ? `<br>Goal: <b>${DATA.expected}</b>` : "");
+const cols = document.getElementById("cols");
+cols.style.gridTemplateColumns = `repeat(${agents.length}, minmax(0, 1fr))`;
+const el = (tag, cls, parent, html = "") => {
+  const e = document.createElement(tag); e.className = cls; e.innerHTML = html; parent.appendChild(e); return e;
+};
+
+const views = agents.map(a => {
+  const c = el("div", "col", cols);
+  const head = el("div", "head", c);
+  el("div", "label", head).textContent = a.label;
+  el("div", "meta", head, `${Math.round(a.test_success * 100)}% of test tasks<br>` +
+    (a.tokens_per_step ? `${fmt(a.tokens_per_step)} tokens/step on average` : ""));
+  const screen = el("div", "screen", c);
+  const imgs = [...a.steps.map(s => s.shot), a.final].map(src => {
+    const i = el("img", "", screen); i.src = src; i.alt = ""; return i;
+  });
+  const v = {
+    a, imgs, screen,
+    box: el("div", "box", screen), ripple: el("div", "ripple", screen),
+    cursor: el("div", "cursor", screen, CURSOR), chip: el("div", "chip", screen),
+    verdict: el("div", "verdict", screen),
+  };
+  const d = el("div", "decision", c);
+  const r1 = el("div", "row1", d);
+  v.stepno = el("div", "stepno", r1);
+  v.tokens = el("div", "tokens", r1);
+  v.action = el("div", "action", d);
+  v.target = el("div", "target", d);
+  v.error = el("div", "error", d);
+  v.trail = el("div", "trail", c);
+  v.rows = a.steps.map((s, i) => {
+    const r = el("div", "r", v.trail);
+    el("span", "n", r).textContent = i + 1;
+    const act = el("span", "a" + (s.error ? " err" : ""), r);
+    act.textContent = s.output || "(no action)";
+    act.title = s.target;
+    el("div", "bar", r).style.width = `${(s.tokens || 0) / maxStep * 100}%`;
+    el("span", "v", r).textContent = s.tokens ? fmt(s.tokens) : "";
+    r.style.display = "none";
+    return r;
+  });
+  const t = el("div", "total", c);
+  const tr = el("div", "row1", t);
+  el("span", "", tr).textContent = "Tokens read so far";
+  v.sum = el("b", "", tr);
+  v.fill = el("div", "fill", el("div", "track", t));
+  return v;
+});
+
+function layout() {
+  // Screens keep the page's aspect ratio and leave room below for the decision log.
+  const w = Math.min(views[0].screen.parentElement.clientWidth - 34, 470 * VW / VH);
+  views.forEach(v => { v.screen.style.width = `${w}px`; v.screen.style.height = `${w * VH / VW}px`; });
+}
+
+const centre = b => b ? [(b.x + b.width / 2) / VW, (b.y + b.height / 2) / VH] : null;
+const pct = (e, x, y) => { e.style.left = `${x * 100}%`; e.style.top = `${y * 100}%`; };
+
+function render(t) {
+  const beat = Math.floor(t), p = t - beat;
+  views.forEach(v => {
+    const steps = v.a.steps, n = steps.length;
+    const k = beat - 1;  // the step being shown; -1 = intro, n or more = finished
+    const done = k >= n;
+    const shown = clamp(k, 0, n);
+    v.imgs.forEach((img, i) => img.classList.toggle("on", i === shown));
+    [v.box, v.ripple, v.chip, v.verdict, v.cursor].forEach(e => e.style.display = "none");
+
+    // Tokens: the current step's count ticks up while the model reads, then stays.
+    const reading = k >= 0 && !done ? clamp(p / .2, 0, 1) : 0;
+    let sum = 0;
+    steps.forEach((s, i) => { if (i < k || (done && i < n)) sum += s.tokens || 0; });
+    if (k >= 0 && !done) sum += (steps[k].tokens || 0) * reading;
+    v.sum.textContent = fmt(sum);
+    v.fill.style.width = `${sum / maxTotal * 100}%`;
+    v.rows.forEach((r, i) => r.style.display = (i < k || done || (i === k && p >= .2)) ? "" : "none");
+    v.trail.scrollTop = v.trail.scrollHeight;  // keep the latest step in view
+    v.trail.classList.toggle("over", v.trail.scrollHeight > v.trail.clientHeight);
+
+    if (k < 0) {
+      v.stepno.textContent = "Ready"; v.tokens.innerHTML = "";
+      v.action.textContent = ""; v.target.textContent = "Reading the task and the page";
+      v.error.textContent = "";
+      return;
+    }
+    if (done) {
+      const ok = v.a.success;
+      v.verdict.style.display = "block";
+      v.verdict.style.background = ok ? "rgba(43,138,62,.94)" : "rgba(201,42,42,.94)";
+      v.verdict.innerHTML = `${ok ? "✓ Task complete" : "✗ Not completed"} · ${n} steps` +
+        `<small>Cart: ${v.a.cart}${ok ? "" : ` · ${ENDING[v.a.terminated] || v.a.terminated}`}</small>`;
+      v.stepno.textContent = "Finished";
+      v.tokens.innerHTML = `<b>${fmt(total(v.a))}</b> tokens in total`;
+      v.action.textContent = ""; v.target.textContent = ""; v.error.textContent = "";
+      return;
+    }
+
+    const s = steps[k];
+    v.stepno.textContent = `Step ${k + 1}`;
+    v.tokens.innerHTML = s.tokens ? `<b>${fmt(s.tokens * reading)}</b> tokens read` : "";
+    v.action.textContent = p < .2 ? "…" : (s.output || "(no action)");
+    v.target.textContent = p < .2 || !s.target ? "" : `→ ${s.target}`;
+    v.error.textContent = p >= .75 && s.error ? `✗ ${s.error}` : "";
+
+    // Cursor glides from the previous target to this one, then clicks (or types).
+    let prev = [.5, .85];
+    for (let i = k - 1; i >= 0; i--) { const c = centre(steps[i].box); if (c) { prev = c; break; } }
+    const to = centre(s.box);
+    if (s.box && p >= .2) {
+      const b = s.box;
+      Object.assign(v.box.style, { display: "block", left: `${b.x / VW * 100}%`, top: `${b.y / VH * 100}%`,
+        width: `${b.width / VW * 100}%`, height: `${b.height / VH * 100}%` });
+    }
+    const m = ease(clamp((p - .25) / .35, 0, 1));
+    const at = to ? [prev[0] + (to[0] - prev[0]) * m, prev[1] + (to[1] - prev[1]) * m] : prev;
+    v.cursor.style.display = "block";
+    pct(v.cursor, ...at);
+    if (to && p >= .6 && p < .9) {
+      const q = (p - .6) / .3;
+      v.ripple.style.display = "block";
+      v.ripple.style.transform = `scale(${.4 + q})`;
+      v.ripple.style.opacity = `${1 - q}`;
+      pct(v.ripple, ...to);
+    }
+    const chip = s.kind === "type" ? `“${s.text}”` : s.kind === "scroll" ? s.output
+      : s.kind === "stop" ? "stop: done" : s.kind === "invalid" ? "unreadable reply" : "";
+    if (chip && p >= .6) {
+      v.chip.style.display = "block"; v.chip.textContent = chip;
+      const [x, y] = to || [.5, .5];
+      pct(v.chip, clamp(x, .02, .6), clamp(y + .06, .05, .9));
+    }
+  });
+  const shownStep = clamp(beat, 1, maxSteps);
+  document.getElementById("clock").textContent = beat < 1 ? "" : `Step ${shownStep} of up to ${maxSteps}`;
+}
+
+// ---- playback: space plays, arrow keys step; ?video turns the controls off for recording
+let t = 0, playing = false, last = 0;
+const scrub = document.getElementById("scrub");
+scrub.max = BEATS;
+const go = x => { t = clamp(x, 0, BEATS); scrub.value = t; render(t); };
+function tick(now) {
+  if (playing) {
+    t += (now - last) / 1000 / DATA.step_seconds;
+    if (t >= BEATS) { t = BEATS; playing = false; playBtn.textContent = "Play"; }
+    go(t);
+  }
+  last = now;
+  requestAnimationFrame(tick);
+}
+const playBtn = document.getElementById("play");
+const toggle = () => { if (t >= BEATS) t = 0; playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; };
+playBtn.onclick = toggle;
+document.getElementById("next").onclick = () => go(Math.floor(t) + 1);
+document.getElementById("prev").onclick = () => go(Math.ceil(t) - 1);
+scrub.oninput = () => go(+scrub.value);
+addEventListener("keydown", e => {
+  if (e.key === " ") { e.preventDefault(); toggle(); }
+  if (e.key === "ArrowRight") go(Math.floor(t) + 1);
+  if (e.key === "ArrowLeft") go(Math.ceil(t) - 1);
+});
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const stage = document.getElementById("stage");
+  stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+}
+if (location.search.includes("video")) document.body.classList.add("video");
+addEventListener("resize", fit);
+fit(); layout(); go(location.search.includes("video") ? 0 : 1.95);
+Promise.all(views.flatMap(v => v.imgs.map(i => i.decode()))).then(() => { window.ready = true; });
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

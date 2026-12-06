@@ -7,6 +7,7 @@
     python demo/run.py --list                   # list the test tasks
     python demo/run.py --check                  # quick headless check before presenting
     python demo/run.py --eval                   # all 47 test tasks headless: success + timing
+    python demo/run.py --eval --save runs/demo_rl  # ...and save the episodes for demo/replay.py
 
 Runs on a CUDA GPU (4-bit, as in training) or on an Apple-silicon Mac (bf16 on the GPU, no
 4-bit). Each step prints the model's action, the element it targets and how long the model
@@ -31,7 +32,7 @@ from browser_agent.observe import AGENT_ID_ATTR  # noqa: E402
 from browser_agent.policy import Policy, PolicyContext, PolicyOutput  # noqa: E402
 from browser_agent.rollout import make_env, make_policy, run_episode, summarize  # noqa: E402
 from browser_agent.tasks import Task, load_tasks  # noqa: E402
-from browser_agent.types import ActionKind, Trajectory  # noqa: E402
+from browser_agent.types import ActionKind, Trajectory, save_jsonl  # noqa: E402
 
 CONFIG = REPO_ROOT / "experiments" / "configs" / "rloo.yaml"
 TASKS = REPO_ROOT / "data" / "tasks" / "mock_shop_v2.json"
@@ -266,7 +267,7 @@ def run(policy: Policy, env, task: Task, cfg: Config, label: str, pause_s: float
     return traj
 
 
-def evaluate(policy: Policy, env, tasks: list[Task], cfg: Config) -> None:
+def evaluate(policy: Policy, env, tasks: list[Task], cfg: Config, save: Path | None) -> None:
     """Every test task, headless and greedy: the evidence behind the demo's reliability claim."""
     trajectories, families = [], {}
     for n, task in enumerate(tasks, 1):
@@ -285,6 +286,9 @@ def evaluate(policy: Policy, env, tasks: list[Task], cfg: Config) -> None:
         f"Mean steps {s['mean_steps']:.1f}, invalid-action rate {s['invalid_action_rate']:.0%}, "
         f"model time per step {s['mean_step_latency_s']:.2f} s"
     )
+    if save:  # a run folder demo/replay.py can play back
+        save_jsonl(trajectories, save / "trajectories.jsonl")
+        print(f"Saved the episodes to {save}")
 
 
 def main() -> int:
@@ -299,6 +303,7 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="list the test tasks and exit")
     ap.add_argument("--check", action="store_true", help="headless timing check on one task")
     ap.add_argument("--eval", action="store_true", help="run every test task headless")
+    ap.add_argument("--save", type=Path, help="with --eval: folder to save the episodes in")
     ap.add_argument("--no-nf4", action="store_true", help="without CUDA, keep plain bf16 weights")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="config overrides")
     args = ap.parse_args()
@@ -351,7 +356,7 @@ def main() -> int:
     try:
         with make_env(cfg) as env:
             if args.eval:
-                evaluate(policy, env, list(tasks.values()), cfg)
+                evaluate(policy, env, list(tasks.values()), cfg, args.save)
             elif args.task or args.instruction:
                 run_task(tasks[args.task] if args.task else custom_task(args.instruction))
             else:
