@@ -17,7 +17,7 @@ playwright install chromium        # headless browser
 cp .env.example .env               # then edit values for your machine
 ```
 
-On the GPU machine, also install the training dependencies:
+To train (on a machine with an NVIDIA GPU, such as the GCP VM) or to run the [demo](demo/README.md) (also works on an Apple-silicon Mac), also install the model dependencies:
 
 ```bash
 pip install -e ".[dev,train]"
