@@ -210,6 +210,7 @@ Run these from the repo folder with the environment active.
 | `python demo/run.py --compare` | **The demo.** A menu of tasks; each runs with SFT first, then RL. |
 | `python demo/run.py --compare --step` | The demo, paced by hand: each run opens the shop at the starting cart and waits; then before every action it shows the chosen action, outlines the target in orange and waits. **n** runs the step, **c** continues on its own, **q** quits. |
 | `python demo/run.py --compare --tour` | The demo with only the pause on the open shop before each run. |
+| `python demo/run.py --compare --step --with-base` | Same, but each task runs three times: the untrained base model first, then SFT, then RL. The base model gives up after one step on the menu tasks, so it adds about 10 s. |
 | `python demo/run.py` | Same menu, RL model only. |
 | `python demo/run.py --check` | Warm-up: loads the model and runs one task without a browser window. |
 | `python demo/run.py --task update_pens_10pack_5_to_2 --compare` | Run one specific task. |
@@ -220,6 +221,7 @@ Run these from the repo folder with the environment active.
 Extra options:
 
 - `--step` waits for a key before every action, `--tour` only once per run on the open shop (see the table above).
+- `--with-base` adds a run of the untrained base model (LoRA switched off) before the adapter runs.
 - `--adapter PATH` and `--baseline PATH` choose the RL and SFT adapters.
 - `--adapter none` runs the untrained base model.
 - `--pause 0` removes the 0.6 s pause between steps.

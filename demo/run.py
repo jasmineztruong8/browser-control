@@ -9,6 +9,7 @@
     python demo/run.py --eval                   # all 47 test tasks headless: success + timing
     python demo/run.py --compare --step         # pause before every action; n = next step
     python demo/run.py --compare --tour         # pause once on the open shop before each run
+    python demo/run.py --compare --with-base    # base model first, then SFT, then RL
 
 Runs on a CUDA GPU (4-bit, as in training) or on an Apple-silicon Mac (bf16 on the GPU, no
 4-bit). Each step prints the model's action, the element it targets and how long the model
@@ -370,6 +371,11 @@ def main() -> int:
     ap.add_argument(
         "--tour", action="store_true", help="wait once on the open shop before each run starts"
     )
+    ap.add_argument(
+        "--with-base",
+        action="store_true",
+        help="also run the untrained base model (no adapter) before the adapter runs",
+    )
     ap.add_argument("--headless", action="store_true", help="don't open a browser window")
     ap.add_argument("--list", action="store_true", help="list the test tasks and exit")
     ap.add_argument("--check", action="store_true", help="headless timing check on one task")
@@ -416,6 +422,19 @@ def main() -> int:
     print(f"Model ready in {time.perf_counter() - start:.0f} s")
 
     def run_task(task: Task) -> None:
+        if args.with_base and args.adapter:
+            # The LoRA layers are switched off, leaving the (NF4-rounded) base weights.
+            with policy.model.disable_adapter():
+                run(
+                    policy,
+                    env,
+                    task,
+                    cfg,
+                    "Base model, no adapter",
+                    args.pause,
+                    args.step,
+                    args.tour,
+                )
         if args.compare:
             policy.model.set_adapter("baseline")
             run(
