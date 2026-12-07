@@ -17,7 +17,7 @@ playwright install chromium        # headless browser
 cp .env.example .env               # then edit values for your machine
 ```
 
-On the GPU machine, also install the training dependencies:
+To train (on a machine with an NVIDIA GPU, such as the GCP VM) or to run the [demo](demo/README.md) (also works on an Apple-silicon Mac), also install the model dependencies:
 
 ```bash
 pip install -e ".[dev,train]"
@@ -84,6 +84,13 @@ python -m browser_agent.training.rl --config experiments/configs/rloo.yaml --set
   policy.compute_dtype=float32 policy.device_map=cpu policy.max_new_tokens=16 \
   training.init_checkpoint=null training.max_env_interactions=40 training.group_size=2 \
   training.tasks_per_update=1 training.eval_every=1 tasks.limit=3
+## Demo
+
+Watch the trained agent shop in a visible browser. This runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[train]"` and the adapters in `checkpoints/`. See [demo/README.md](demo/README.md).
+
+```bash
+python demo/run.py --compare   # the SFT adapter, then the RL adapter, on held-out tasks
+python demo/run.py --eval      # success rate and timing over all 47 test tasks
 ```
 
 ## Token-optimization ablation
@@ -143,7 +150,7 @@ src/browser_agent/      shared code used by experiments and the demo
   generate_tasks.py     mock-shop task generator with versioned train/val/test splits
   rewards.py            binary and subgoal rewards
   rollout.py            episode loop + CLI
-  training/             SFT trainer (RLOO / GRPO next) and shared model/tokenization helpers
+  training/             SFT and RL (RLOO / GRPO) trainers and shared model/tokenization helpers
 experiments/configs/    base.yaml + one config per experimental condition
 data/                   task files and data documentation
 demo/                   runnable demo
