@@ -7,6 +7,8 @@
     python demo/run.py --list                   # list the test tasks
     python demo/run.py --check                  # quick headless check before presenting
     python demo/run.py --eval                   # all 47 test tasks headless: success + timing
+    python demo/run.py --compare --step         # pause before every action; n = next step
+    python demo/run.py --compare --tour         # pause once on the open shop before each run
 
 Runs on a CUDA GPU (4-bit, as in training) or on an Apple-silicon Mac (bf16 on the GPU, no
 4-bit). Each step prints the model's action, the element it targets and how long the model
@@ -171,19 +173,62 @@ def friendly(error: str) -> str:
     return error.split(": ", 1)[-1][:90]
 
 
-class LivePolicy(Policy):
-    """Wraps the model: prints each action as it's chosen and outlines its target on the page."""
+def wait_key(prompt: str) -> str:
+    """Block until one key is pressed and return it, lower-cased ('' if stdin isn't a terminal)."""
+    print(prompt, end="", flush=True)
+    try:
+        import termios
+        import tty
 
-    def __init__(self, inner: Policy, env, pause_s: float) -> None:
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+        try:
+            tty.setcbreak(fd)
+            key = sys.stdin.read(1)
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    except Exception:  # piped stdin or not a tty: fall back to a whole line
+        key = (sys.stdin.readline() or "q")[:1]
+    print()
+    return key.lower()
+
+
+class LivePolicy(Policy):
+    """Wraps the model: prints each action as it's chosen and outlines its target on the page.
+
+    With ``tour`` it waits once per run with the shop open at the task's starting cart, before
+    the model's first action. With ``step`` it also waits before every action: the chosen
+    action and its outlined target are on screen, and the key press lets it run.
+    """
+
+    STEP_PROMPT = "         [n] next step   [c] continue on its own   [q] quit  "
+
+    def __init__(
+        self, inner: Policy, env, pause_s: float, step: bool = False, tour: bool = False
+    ) -> None:
         super().__init__(inner.cfg)
         self.inner, self.env, self.pause_s = inner, env, pause_s
+        self.step, self.tour = step, tour
+        self.model_s: list[float] = []  # model time only, without pauses or key waits
+
+    def _wait(self, prompt: str) -> None:
+        key = wait_key(prompt)
+        if key == "q":
+            raise KeyboardInterrupt
+        if key == "c":
+            self.step = False
 
     def act(self, messages: list[dict[str, str]], ctx: PolicyContext) -> PolicyOutput:
         if ctx.history and ctx.history[-1].error:
             print(f"         ↳ failed: {friendly(ctx.history[-1].error)}")
+        if ctx.step_index == 0 and (self.step or self.tour) and not self.cfg.env.headless:
+            self._wait(
+                "         Shop is open with the starting cart. Press any key to let the model start  "
+            )
         start = time.perf_counter()
         out = self.inner.act(messages, ctx)
         seconds = time.perf_counter() - start
+        self.model_s.append(seconds)
         text = out.text.strip().splitlines()[-1] if out.text.strip() else "(no output)"
         target = ""
         try:
@@ -198,7 +243,11 @@ class LivePolicy(Policy):
         if action and action.kind is ActionKind.STOP:
             target = "(agent says it's done)"
         print(f"  step {ctx.step_index + 1:>2}  {text[:48]:<48} {target:<52} {seconds:4.1f} s")
-        if self.pause_s and not self.cfg.env.headless:
+        if self.cfg.env.headless:
+            return out
+        if self.step:
+            self._wait(self.STEP_PROMPT)
+        elif self.pause_s:
             time.sleep(self.pause_s)
         return out
 
@@ -216,11 +265,14 @@ class LivePolicy(Policy):
             pass
 
 
-def report(task: Task, traj: Trajectory) -> None:
+def report(task: Task, traj: Trajectory, model_s: float | None = None) -> None:
     last = traj.steps[-1] if traj.steps else None
     if last and last.error:
         print(f"         ↳ failed: {friendly(last.error)}")
-    model_s = sum(s.latency_s for s in traj.steps)
+    if (
+        model_s is None
+    ):  # step latencies include the demo's pauses; LivePolicy passes pure model time
+        model_s = sum(s.latency_s for s in traj.steps)
     print(f"\n  Cart now:  {describe_cart(traj.final_state.get('cart', []))}")
     if task.id == "custom":
         print(
@@ -257,12 +309,22 @@ def pick_task(tasks: dict[str, Task]) -> Task | None:
     return tasks.get(choice) or custom_task(choice)
 
 
-def run(policy: Policy, env, task: Task, cfg: Config, label: str, pause_s: float) -> Trajectory:
+def run(
+    policy: Policy,
+    env,
+    task: Task,
+    cfg: Config,
+    label: str,
+    pause_s: float,
+    step: bool = False,
+    tour: bool = False,
+) -> Trajectory:
     print(f"\n━━ {label} ━━  {task.intent}")
     if task.initial_state.get("cart"):
         print(f"  Cart at start: {describe_cart(task.initial_state['cart'])}")
-    traj = run_episode(env, LivePolicy(policy, env, pause_s), task, cfg)
-    report(task, traj)
+    live = LivePolicy(policy, env, pause_s, step=step, tour=tour)
+    traj = run_episode(env, live, task, cfg)
+    report(task, traj, sum(live.model_s))
     return traj
 
 
@@ -295,6 +357,12 @@ def main() -> int:
     ap.add_argument("--adapter", default=str(RL_ADAPTER), help="RL adapter, or 'none'")
     ap.add_argument("--baseline", default=str(SFT_ADAPTER), help="adapter used by --compare")
     ap.add_argument("--pause", type=float, default=0.6, help="seconds to pause on each step")
+    ap.add_argument(
+        "--step", action="store_true", help="wait for a key before every action (n = next)"
+    )
+    ap.add_argument(
+        "--tour", action="store_true", help="wait once on the open shop before each run starts"
+    )
     ap.add_argument("--headless", action="store_true", help="don't open a browser window")
     ap.add_argument("--list", action="store_true", help="list the test tasks and exit")
     ap.add_argument("--check", action="store_true", help="headless timing check on one task")
@@ -343,10 +411,19 @@ def main() -> int:
     def run_task(task: Task) -> None:
         if args.compare:
             policy.model.set_adapter("baseline")
-            run(policy, env, task, cfg, f"SFT only ({Path(args.baseline).name})", args.pause)
+            run(
+                policy,
+                env,
+                task,
+                cfg,
+                f"SFT only ({Path(args.baseline).name})",
+                args.pause,
+                args.step,
+                args.tour,
+            )
             policy.model.set_adapter("default")
         label = f"RL ({Path(args.adapter).name})" if args.adapter else "Base model, no adapter"
-        run(policy, env, task, cfg, label, args.pause)
+        run(policy, env, task, cfg, label, args.pause, args.step, args.tour)
 
     try:
         with make_env(cfg) as env:
