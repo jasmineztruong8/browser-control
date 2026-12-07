@@ -603,15 +603,21 @@ def main() -> int:
                 and not args.headless
                 and not (args.eval or args.task or args.instruction)
             ):
-                # Showroom: open the shop (empty cart) before the menu so the audience can see the
-                # site. Browse it freely: each task starts from a fresh page with its own cart.
-                env.reset(custom_task("showroom"))
+                # Showroom: open the shop before the menu so the audience can see the site,
+                # already holding menu task 1's starting cart. Showing that cart during the tour
+                # is what makes the task (and SFT's failure on it) obvious, and starting task 1
+                # then changes nothing on screen. Browse freely: each task starts from a fresh
+                # page with its own cart.
+                first = tasks.get(SHOWCASE[0])
+                env.reset(first or custom_task("showroom"))
                 place_window(env, args.window)
+                cart = first.initial_state.get("cart", []) if first else []
                 print(
                     paint("Browser is open at the shop.", "bold", "green")
                     + paint(
-                        " Click around freely; every task starts from a fresh page with its "
-                        "own starting cart.",
+                        f" The cart already holds task 1's starting items ({describe_cart(cart)})."
+                        " Click around freely; every task starts from a fresh page with its own "
+                        "starting cart.",
                         "dim",
                     ),
                     flush=True,
