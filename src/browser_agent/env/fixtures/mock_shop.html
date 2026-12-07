@@ -7,6 +7,7 @@
   /* Visual theme only. The agent reads roles and labels, not styles, so nothing here may hide,
      disable, rename or reorder an element. Keep every control visible (no display:none). */
   :root {
+    color-scheme: light;
     --ink: #1c1917; --muted: #6b6560; --line: #e7e2dc; --paper: #faf8f5; --card: #ffffff;
     --brand: #0f766e; --brand-dark: #115e59; --accent: #e8590c; --ok: #1b5e20; --bad: #b00020;
     --radius: 12px; --shadow: 0 1px 2px rgba(28,25,23,.06), 0 6px 18px rgba(28,25,23,.06);
@@ -95,10 +96,19 @@
   .toolbar label { margin: 0; }
   label { display: block; margin-top: 16px; font-weight: 600; font-size: .9rem; color: var(--muted); }
   select, input[type="number"], input[type="text"] {
-    font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
-    background: var(--card); min-width: 220px; margin-top: 6px;
+    font: inherit; line-height: 1.3; color: var(--ink); padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); min-width: 220px; margin-top: 6px; box-sizing: border-box;
   }
-  input[type="number"] { min-width: 90px; width: 90px; }
+  /* Draw the dropdown ourselves so it looks the same in every browser/OS theme. */
+  select {
+    appearance: none; -webkit-appearance: none; height: 44px; padding-right: 40px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%236b6560' stroke-width='2' stroke-linecap='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  select option:disabled { color: #a8a29e; }
+  .toolbar select { margin-top: 0; min-width: 0; width: auto; }
+  input[type="number"] { min-width: 90px; width: 90px; height: 44px; }
   select:focus, input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
   .actions button { margin: 0; }
