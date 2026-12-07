@@ -255,9 +255,16 @@ class LivePolicy(Policy):
         if self.cfg.env.headless:
             return
         try:
+            # Clear the previous step's outline first, so only the element about to be acted
+            # on is marked. A navigation clears them anyway, but on the cart page (and after
+            # a failed action) the old target would otherwise stay highlighted.
             self.env.page.evaluate(
-                """([attr, id]) => { const el = document.querySelector(`[${attr}="${id}"]`);
+                """([attr, id]) => {
+                    for (const old of document.querySelectorAll('[data-demo-outline]')) {
+                        old.style.outline = ''; old.removeAttribute('data-demo-outline'); }
+                    const el = document.querySelector(`[${attr}="${id}"]`);
                     if (el) { el.style.outline = '3px solid #e8590c';
+                              el.setAttribute('data-demo-outline', '1');
                               el.scrollIntoView({block: 'center'}); } }""",
                 [AGENT_ID_ATTR, element_id],
             )
