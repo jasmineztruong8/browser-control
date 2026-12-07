@@ -156,7 +156,7 @@ Tasks (held-out product variants, never targets during training):
 **Leave it at the `>` prompt.** Then set up the screen:
 
 - Make the Terminal font big: press **Cmd +** a few times.
-- When a task starts, a Chromium window opens. Put the **browser on one side and Terminal on the other** so the room sees both.
+- The Chromium window docks itself at the **left edge, full height, 73% of the screen wide**. Put Terminal in the free strip on the right, so the room sees both. `--window 0.6` makes the browser narrower (60%), `--window 0` leaves the window where Chromium puts it.
 - Turn on Do Not Disturb, so no notifications pop up.
 
 ### The demo, about 2–3 minutes
@@ -222,6 +222,7 @@ Extra options:
 
 - `--step` waits for a key before every action, `--tour` only once per run on the open shop (see the table above).
 - `--with-base` adds a run of the untrained base model (LoRA switched off) before the adapter runs.
+- `--window FRACTION` docks the browser at the left edge, full height, this fraction of the screen wide (default 0.73). `0` turns the docking off.
 - `--adapter PATH` and `--baseline PATH` choose the RL and SFT adapters.
 - `--adapter none` runs the untrained base model.
 - `--pause 0` removes the 0.6 s pause between steps.

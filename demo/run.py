@@ -108,6 +108,61 @@ def emulate_nf4(model, block: int = 64) -> int:
     return count
 
 
+def screen_size() -> tuple[int, int]:
+    """Main display size in points (macOS via CoreGraphics); a laptop-ish guess elsewhere."""
+    try:
+        import ctypes
+
+        cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+        cg.CGMainDisplayID.restype = ctypes.c_uint32
+        cg.CGDisplayPixelsWide.restype = cg.CGDisplayPixelsHigh.restype = ctypes.c_size_t
+        display = cg.CGMainDisplayID()
+        return int(cg.CGDisplayPixelsWide(display)), int(cg.CGDisplayPixelsHigh(display))
+    except Exception:
+        return 1440, 900
+
+
+def place_window(env, fraction: float) -> None:
+    """Dock the browser window at the left edge, full height, ``fraction`` of the screen wide.
+
+    The launch flags already open it roughly there; this uses the screen's real usable area
+    (minus menu bar and dock) through the DevTools protocol, once per new browser window.
+    """
+    page = getattr(env, "page", None)
+    if page is None or fraction <= 0:
+        return
+    try:
+        scr = page.evaluate(
+            "({x: screen.availLeft, y: screen.availTop, w: screen.availWidth, h: screen.availHeight})"
+        )
+        cdp = page.context.new_cdp_session(page)
+        window_id = cdp.send("Browser.getWindowForTarget")["windowId"]
+        bounds = {
+            "left": int(scr["x"]),
+            "top": int(scr["y"]),
+            "width": int(scr["w"] * fraction),
+            "height": int(scr["h"]),
+            "windowState": "normal",
+        }
+        cdp.send("Browser.setWindowBounds", {"windowId": window_id, "bounds": bounds})
+        cdp.detach()
+    except Exception:
+        pass  # cosmetic: the window stays where Chromium put it
+
+
+def window_overrides(args: argparse.Namespace) -> list[str]:
+    """Open the headed browser docked left, leaving the right of the screen for the terminal."""
+    if args.headless or args.window <= 0:
+        return []
+    width, height = screen_size()
+    size = f"{int(width * args.window)},{height - 40}"  # ~menu bar; place_window() corrects it
+    return [
+        "env.viewport.width=0",
+        "env.viewport.height=0",
+        f"env.launch_args=['--window-position=0,0', '--window-size={size}']",
+    ]
+
+
 def build_config(args: argparse.Namespace) -> Config:
     overrides = [
         f"tasks.path={TASKS}",
@@ -119,6 +174,7 @@ def build_config(args: argparse.Namespace) -> Config:
         "run.save_prompts=false",
         f"policy.adapter_path={args.adapter or 'null'}",
         *device_overrides(),
+        *window_overrides(args),
         *args.set,
     ]
     return load_config(CONFIG, overrides)
@@ -205,11 +261,17 @@ class LivePolicy(Policy):
     STEP_PROMPT = "         [n] next step   [c] continue on its own   [q] quit  "
 
     def __init__(
-        self, inner: Policy, env, pause_s: float, step: bool = False, tour: bool = False
+        self,
+        inner: Policy,
+        env,
+        pause_s: float,
+        step: bool = False,
+        tour: bool = False,
+        window: float = 0.0,
     ) -> None:
         super().__init__(inner.cfg)
         self.inner, self.env, self.pause_s = inner, env, pause_s
-        self.step, self.tour = step, tour
+        self.step, self.tour, self.window = step, tour, window
         self.model_s: list[float] = []  # model time only, without pauses or key waits
 
     def _wait(self, prompt: str) -> None:
@@ -222,6 +284,8 @@ class LivePolicy(Policy):
     def act(self, messages: list[dict[str, str]], ctx: PolicyContext) -> PolicyOutput:
         if ctx.history and ctx.history[-1].error:
             print(f"         ↳ failed: {friendly(ctx.history[-1].error)}")
+        if ctx.step_index == 0 and not self.cfg.env.headless:
+            place_window(self.env, self.window)
         if ctx.step_index == 0 and (self.step or self.tour) and not self.cfg.env.headless:
             self._wait(
                 "         Shop is open with the starting cart (look, don't click: the model has "
@@ -327,11 +391,12 @@ def run(
     pause_s: float,
     step: bool = False,
     tour: bool = False,
+    window: float = 0.0,
 ) -> Trajectory:
     print(f"\n━━ {label} ━━  {task.intent}")
     if task.initial_state.get("cart"):
         print(f"  Cart at start: {describe_cart(task.initial_state['cart'])}")
-    live = LivePolicy(policy, env, pause_s, step=step, tour=tour)
+    live = LivePolicy(policy, env, pause_s, step=step, tour=tour, window=window)
     traj = run_episode(env, live, task, cfg)
     report(task, traj, sum(live.model_s))
     return traj
@@ -378,6 +443,14 @@ def main() -> int:
         help="also run the untrained base model (no adapter) before the adapter runs",
     )
     ap.add_argument("--headless", action="store_true", help="don't open a browser window")
+    ap.add_argument(
+        "--window",
+        type=float,
+        default=0.73,
+        metavar="FRACTION",
+        help="dock the browser at the left edge, full height, this fraction of the screen wide "
+        "(default 0.73, leaving the right for the terminal; 0 = leave it to Chromium)",
+    )
     ap.add_argument("--list", action="store_true", help="list the test tasks and exit")
     ap.add_argument("--check", action="store_true", help="headless timing check on one task")
     ap.add_argument("--eval", action="store_true", help="run every test task headless")
@@ -435,6 +508,7 @@ def main() -> int:
                     args.pause,
                     args.step,
                     args.tour,
+                    args.window,
                 )
         if args.compare:
             policy.model.set_adapter("baseline")
@@ -447,10 +521,11 @@ def main() -> int:
                 args.pause,
                 args.step,
                 args.tour,
+                args.window,
             )
             policy.model.set_adapter("default")
         label = f"RL ({Path(args.adapter).name})" if args.adapter else "Base model, no adapter"
-        run(policy, env, task, cfg, label, args.pause, args.step, args.tour)
+        run(policy, env, task, cfg, label, args.pause, args.step, args.tour, args.window)
 
     try:
         with make_env(cfg) as env:
@@ -462,6 +537,7 @@ def main() -> int:
                 # Showroom: open the shop (empty cart) before the menu so the audience can see the
                 # site. Browse it freely: each task starts from a fresh page with its own cart.
                 env.reset(custom_task("showroom"))
+                place_window(env, args.window)
                 print(
                     "Browser is open at the shop. Click around freely; every task starts from a "
                     "fresh page with its own starting cart.",

@@ -51,7 +51,9 @@ class PlaywrightEnv(BrowserEnv):
     def _ensure_browser(self) -> Browser:
         if self._browser is None:
             self._pw = sync_playwright().start()
-            self._browser = self._pw.chromium.launch(headless=self.cfg.env.headless)
+            self._browser = self._pw.chromium.launch(
+                headless=self.cfg.env.headless, args=list(self.cfg.env.launch_args)
+            )
         return self._browser
 
     def reset(self, task: Task) -> Observation:
@@ -59,7 +61,10 @@ class PlaywrightEnv(BrowserEnv):
         if self._context is not None:
             self._context.close()
         vp = self.cfg.env.viewport
-        self._context = browser.new_context(viewport={"width": vp.width, "height": vp.height})
+        if vp.width > 0 and vp.height > 0:
+            self._context = browser.new_context(viewport={"width": vp.width, "height": vp.height})
+        else:  # fill the window (sized by env.launch_args, e.g. --window-size=W,H)
+            self._context = browser.new_context(no_viewport=True)
         self._context.set_default_timeout(self.cfg.env.action_timeout_ms)
         self._context.set_default_navigation_timeout(self.cfg.env.navigation_timeout_ms)
         self.page = self._context.new_page()

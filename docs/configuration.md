@@ -50,7 +50,8 @@ Each run writes its fully resolved config to `runs/<run_id>/config.yaml`, so any
 | `navigation_timeout_ms` | `15000` | Timeout for page loads |
 | `settle_ms` | `100` | Extra wait after each action before observing |
 | `scroll_pixels` | `600` | Distance moved by one scroll action |
-| `viewport.width`, `viewport.height` | `1280`, `800` | Browser window size |
+| `viewport.width`, `viewport.height` | `1280`, `800` | Page viewport size. `0` for either: no fixed viewport, the page fills the window |
+| `launch_args` | `[]` | Extra Chromium command-line flags, e.g. `['--window-size=1200,900', '--window-position=0,0']` |
 
 ### `observation`
 
