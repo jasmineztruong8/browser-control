@@ -39,7 +39,7 @@ class RunConfig(_Section):
 
 
 class ViewportConfig(_Section):
-    width: int = 1280
+    width: int = 1280  # 0 for either: no fixed viewport, the page fills the browser window
     height: int = 800
 
 
@@ -53,6 +53,7 @@ class EnvConfig(_Section):
     settle_ms: int = Field(100, ge=0)
     scroll_pixels: int = Field(600, ge=1)
     viewport: ViewportConfig = Field(default_factory=ViewportConfig)
+    launch_args: list[str] = Field(default_factory=list)
 
 
 class ObservationConfig(_Section):
