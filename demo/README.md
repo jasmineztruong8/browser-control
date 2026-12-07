@@ -85,12 +85,12 @@ ls checkpoints/sft checkpoints/grpo_subgoal
 python demo/run.py --check
 ```
 
-The first time, this downloads Qwen2.5-3B-Instruct, about 6 GB, so it takes a few minutes on good Wi-Fi. After that it's cached and loads in about 10 seconds. It ends with:
+The first time, this downloads Qwen2.5-3B-Instruct, about 6 GB, so it takes a few minutes on good Wi-Fi. After that it's cached and loads in about 10 seconds. It runs the first menu task and ends with:
 
 ```
-  Cart now:  5 × Plastic Water Bottle (1 L)
-  Expected:  5 × Plastic Water Bottle (1 L)
-  ✅ task complete  (6 steps, agent stopped, ...)
+  Cart now:  4 × Bluetooth Speaker (Teal), 1 × Wireless Headphones (Black), 2 × Wired Headphones (Red)
+  Expected:  4 × Bluetooth Speaker (Teal), 1 × Wireless Headphones (Black), 2 × Wired Headphones (Red)
+  ✅ task complete  (4 steps, agent stopped, ...)
 ```
 
 ✔️ If you see ✅, setup is done.
@@ -107,11 +107,11 @@ The menu tasks were chosen because SFT failed and RL succeeded on Jasmine's MacB
 python demo/run.py --compare
 ```
 
-Type `1` and watch both runs. Then do the same for `2`, `3`, `4` and `5`, and type `q` to quit. Each task should show **SFT ❌, then RL ✅**.
+Type `1` and watch both runs. Then do the same for `2` and `3`, and type `q` to quit. Each task should show **SFT ❌, then RL ✅**.
 
 **2. Run them a second time.** Repeat step 1. The model picks its actions the same way every time, so results should repeat, but checking twice is cheap.
 
-**3. Note any task that doesn't show SFT ❌ then RL ✅.** Avoid it live. Task 1 (water bottles) and task 2 (gel pens) are the planned ones.
+**3. Note any task that doesn't show SFT ❌ then RL ✅.** Avoid it live. Task 1 (teal speakers) and task 2 (blue travel mug) are the planned ones.
 
 **4. Measure the full test set** (about 4 minutes, no browser window):
 
@@ -139,18 +139,16 @@ On Jasmine's MacBook the result was RL **28/47** and SFT **16/47**, at about **0
 cd ~/src/browser-control
 source .venv/bin/activate
 python demo/run.py --check          # warm-up, ends with ✅
-python demo/run.py --compare        # leave it waiting at the menu
+python demo/run.py --compare --step # leave it waiting at the menu; n = next step
 ```
 
 You'll see the menu:
 
 ```
 Tasks (held-out product variants, never targets during training):
-  1. I need five 1 L Plastic Water Bottles. Add them to the shopping cart.
-  2. Update my cart so it has 2 of the Gel Pens (10-pack). Leave the other items unchanged.
-  3. Take the Ceramic Travel Mug (Blue) out of my cart. Leave the rest.
-  4. Update my cart so it has 4 of the Bluetooth Speaker (Teal). Leave the other items unchanged.
-  5. Set the quantity of the Wireless Earbuds (White) in my shopping cart to 1.
+  1. Update my cart so it has 4 of the Bluetooth Speaker (Teal). Leave the other items unchanged.
+  2. Take the Ceramic Travel Mug (Blue) out of my cart. Leave the rest.
+  3. Set the quantity of the Wireless Earbuds (White) in my shopping cart to 1.
   or type your own instruction, or q to quit
 >
 ```
@@ -167,11 +165,11 @@ When slide 7 ("Live demo") is up, switch to Terminal.
 
 | You do | The screen shows | You say |
 | --- | --- | --- |
-| Type `1` and press Enter | The task text appears | "One plain-English instruction. This product variant was never a target during training." |
-| (wait about 15 s) | **SFT run.** The browser searches and opens the bottle, then keeps re-selecting "1 L" in the size dropdown. It never adds anything and runs out of steps. Terminal ends with `❌ task not completed`. | "This is the model after imitating demos of the old catalog. It gets stuck on the size dropdown." |
-| (wait about 8 s) | **RL run.** Search → open product → size 1 L → quantity 5 → Add to Cart → stop, in 6 steps. Each element is outlined in orange before it's clicked. Terminal ends with `✅ task complete`. | "Same model after RL. It picks the right size, sets the quantity and stops. The ✅ comes from the automatic check, not from us." |
-| (back at the menu) | | "On all 47 test tasks this model succeeds on 28, against 16 for SFT, at about 0.4 seconds per step on a MacBook." (Use your numbers from Part 2.) |
-| **Only if there's time:** type `2` | Gel Pens task. SFT wanders onto the product page and fails. RL goes straight to the cart and changes the quantity in 4 steps. | "A cart-editing task, which is where RL improved the most." |
+| Type `1` and press Enter | The task text and the starting cart (2 teal speakers, headphones) appear; the shop opens at that cart and waits | "One plain-English instruction: make it four teal speakers. This product variant was never a target during training." Press **n**. |
+| Press **n** for each step (6) | **SFT run.** Searches for the speaker, opens the product page, picks Teal, types 4 in the quantity box, Add to Cart, stop. The cart now has 6 speakers. Terminal ends with `❌ task not completed`. | "This is the model after imitating add-to-cart demos of the old catalog. It does the one thing it saw: adds four more. It never looked at the cart." |
+| Press **n** for each step (4) | **RL run.** Opens the cart → types 4 into the speaker's quantity → Update → stop. The element about to be acted on is outlined in orange before each press. Terminal ends with `✅ task complete`. | "Same model after RL. It edits the cart line in place and stops. The ✅ comes from the automatic check, not from us." |
+| (back at the menu) | | "On all 47 test tasks this model succeeds on 24, against 9 for SFT, at about a second per step on this MacBook Air." (Use your numbers from Part 2.) |
+| **Only if there's time:** type `2` | Blue travel mug removal. SFT removes the blue mug and then the black one too. RL removes only the blue one, in 3 steps. | "A removal with two near-identical items in the cart. The demos never had that, so SFT can't tell them apart. Removals are where RL improved the most." |
 
 Then switch back to the slides and continue with slide 8 (results).
 
@@ -210,6 +208,8 @@ Run these from the repo folder with the environment active.
 | Command | What it does |
 | --- | --- |
 | `python demo/run.py --compare` | **The demo.** A menu of tasks; each runs with SFT first, then RL. |
+| `python demo/run.py --compare --step` | The demo, paced by hand: each run opens the shop at the starting cart and waits; then before every action it shows the chosen action, outlines the target in orange and waits. **n** runs the step, **c** continues on its own, **q** quits. |
+| `python demo/run.py --compare --tour` | The demo with only the pause on the open shop before each run. |
 | `python demo/run.py` | Same menu, RL model only. |
 | `python demo/run.py --check` | Warm-up: loads the model and runs one task without a browser window. |
 | `python demo/run.py --task update_pens_10pack_5_to_2 --compare` | Run one specific task. |
@@ -219,6 +219,7 @@ Run these from the repo folder with the environment active.
 
 Extra options:
 
+- `--step` waits for a key before every action, `--tour` only once per run on the open shop (see the table above).
 - `--adapter PATH` and `--baseline PATH` choose the RL and SFT adapters.
 - `--adapter none` runs the untrained base model.
 - `--pause 0` removes the 0.6 s pause between steps.
@@ -238,7 +239,8 @@ These numbers come from `python demo/run.py --eval` on all 47 held-out test task
 | Model time per step | 0.42 s | 0.41 s |
 
 - **Differences from the L4 row:** greedy decoding of the 4-bit model on the L4 also varies by a few tasks between runs, so the gaps are within noise.
-- **Menu tasks** (`SHOWCASE` in `run.py`): each one was checked with two repeated `--compare` runs on that MacBook. Every time, SFT failed and RL succeeded.
+- **Menu tasks** (`SHOWCASE` in `run.py`): the three shown were checked with two repeated `--compare` runs on the presenting MacBook Air (M5, 24 GB, 2026-12-07). Every time, SFT failed and RL succeeded. Two of the original five were dropped from the menu after those checks: `add_plastic_bottle_1l_x5` failed for both models on the Air (and passed for both with `--no-nf4`), and `update_pens_10pack_5_to_2` was inconsistent. Both still run with `--task`. On that Air the eval gave RL 24/47 and SFT 9/47 at about 0.9 s per step.
+- **Styling**: the shop's look (`fixtures/mock_shop.html`, CSS only) was refreshed for the demo. The agent reads roles, labels and page text, none of which changed; `text-transform` is deliberately avoided because it alters `innerText`.
 
 ### How it runs on a Mac
 

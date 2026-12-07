@@ -40,14 +40,14 @@ TASKS = REPO_ROOT / "data" / "tasks" / "mock_shop_v2.json"
 RL_ADAPTER = REPO_ROOT / "checkpoints" / "grpo_subgoal"  # Condition D, best on test
 SFT_ADAPTER = REPO_ROOT / "checkpoints" / "sft"  # Condition A, the starting point for RL
 # Held-out test tasks shown in the menu: product variants never seen as targets in training.
-# Each one: the SFT adapter fails and the RL adapter succeeds, on a MacBook (bf16 + NF4
-# rounding) in two repeated --compare runs. The last four did the same on the L4 in
-# results/v2_sft_vs_rl/test_results.csv. Recheck with --compare on the presenting machine.
+# Each one: the SFT adapter fails and the RL adapter succeeds, with the default settings (bf16 +
+# NF4 rounding), in two repeated --compare runs on the presenting MacBook Air (M5, 24 GB) on
+# 2026-12-07. add_plastic_bottle_1l_x5 failed for both models there and
+# update_pens_10pack_5_to_2 was inconsistent, so they are left out of the menu; both still run
+# with --task. Recheck with --compare on the presenting machine.
 SHOWCASE = [
-    "add_plastic_bottle_1l_x5",
-    "update_pens_10pack_5_to_2",
-    "remove_travel_mug_blue_from_3",
     "update_speaker_teal_2_to_4",
+    "remove_travel_mug_blue_from_3",
     "update_earbuds_white_3_to_1",
 ]
 NAMES = {p.id: p.name for p in CATALOG}
