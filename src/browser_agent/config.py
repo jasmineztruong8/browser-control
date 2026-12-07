@@ -63,6 +63,8 @@ class ObservationConfig(_Section):
     include_page_text: bool = True
     max_page_text_chars: int = Field(600, ge=0)
     max_errors: int = Field(5, ge=0)
+    relative_url: bool = False  # show the URL without scheme, host and directories
+    dedupe_page_text: bool = False  # drop element labels from the page text before truncating
 
 
 class AgentConfig(_Section):

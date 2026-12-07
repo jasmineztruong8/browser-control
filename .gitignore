@@ -22,3 +22,6 @@ wandb/
 
 # Personal GCP settings (project id etc.)
 scripts/gcp/config.local.env
+
+# demo/replay.py output (players and videos)
+demo/out/
