@@ -515,10 +515,10 @@ def main() -> int:
     ap.add_argument(
         "--window",
         type=float,
-        default=0.73,
+        default=0.6,
         metavar="FRACTION",
         help="dock the browser at the left edge, full height, this fraction of the screen wide "
-        "(default 0.73, leaving the right for the terminal; 0 = leave it to Chromium)",
+        "(default 0.6, leaving the right for the terminal; 0 = leave it to Chromium)",
     )
     ap.add_argument("--list", action="store_true", help="list the test tasks and exit")
     ap.add_argument("--check", action="store_true", help="headless timing check on one task")
