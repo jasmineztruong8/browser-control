@@ -20,6 +20,7 @@ set, the automatic success check decides the result, exactly as in evaluation.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
@@ -206,13 +207,44 @@ def custom_task(instruction: str) -> Task:
 # --------------------------------------------------------------------------- display
 
 
-def describe_cart(cart: list[dict]) -> str:
+# ANSI colours, on when stdout is a terminal (off with NO_COLOR=1 or when piped to a file).
+COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+_CODES = {
+    "bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33",
+    "blue": "34", "magenta": "35", "cyan": "36",
+}  # fmt: skip
+
+
+def paint(text: str, *styles: str) -> str:
+    if not COLOR or not styles:
+        return text
+    return "\033[" + ";".join(_CODES[s] for s in styles) + "m" + text + "\033[0m"
+
+
+def label_color(label: str) -> str:
+    if label.startswith("RL"):
+        return "green"
+    if label.startswith("SFT"):
+        return "yellow"
+    return "magenta"  # untrained base model
+
+
+def item_text(i: dict) -> str:
+    return f"{i['quantity']} × {NAMES.get(i['product_id'], i['product_id'])} ({i['option']})"
+
+
+def describe_cart(cart: list[dict], expected: list[dict] | None = None) -> str:
+    """Cart as text. With ``expected``, lines that match it are green and the rest red."""
     if not cart:
-        return "(empty)"
-    return ", ".join(
-        f"{i['quantity']} × {NAMES.get(i['product_id'], i['product_id'])} ({i['option']})"
-        for i in cart
-    )
+        return paint("(empty)", "dim")
+    if expected is None:
+        return ", ".join(item_text(i) for i in cart)
+    want = {(i["product_id"], i["option"]): i["quantity"] for i in expected}
+    parts = []
+    for i in cart:
+        ok = want.get((i["product_id"], i["option"])) == i["quantity"]
+        parts.append(paint(item_text(i), "green" if ok else "red", "bold"))
+    return ", ".join(parts)
 
 
 def friendly(error: str) -> str:
@@ -258,7 +290,14 @@ class LivePolicy(Policy):
     action and its outlined target are on screen, and the key press lets it run.
     """
 
-    STEP_PROMPT = "         [n] next step   [c] continue on its own   [q] quit  "
+    STEP_PROMPT = (
+        "         "
+        + "   ".join(
+            paint(k, "bold", "cyan") + " " + paint(v, "dim")
+            for k, v in [("[n]", "next step"), ("[c]", "continue on its own"), ("[q]", "quit")]
+        )
+        + "  "
+    )
 
     def __init__(
         self,
@@ -283,13 +322,17 @@ class LivePolicy(Policy):
 
     def act(self, messages: list[dict[str, str]], ctx: PolicyContext) -> PolicyOutput:
         if ctx.history and ctx.history[-1].error:
-            print(f"         ↳ failed: {friendly(ctx.history[-1].error)}")
+            print(paint(f"         ↳ failed: {friendly(ctx.history[-1].error)}", "red"))
         if ctx.step_index == 0 and not self.cfg.env.headless:
             place_window(self.env, self.window)
         if ctx.step_index == 0 and (self.step or self.tour) and not self.cfg.env.headless:
             self._wait(
-                "         Shop is open with the starting cart (look, don't click: the model has "
-                "already read this page). Press any key to let it start  "
+                paint(
+                    "         Shop is open with the starting cart (look, don't click: the model "
+                    "has already read this page).",
+                    "dim",
+                )
+                + paint(" Press any key to let it start  ", "bold", "cyan")
             )
         start = time.perf_counter()
         out = self.inner.act(messages, ctx)
@@ -308,7 +351,14 @@ class LivePolicy(Policy):
                 self._outline(action.element_id)
         if action and action.kind is ActionKind.STOP:
             target = "(agent says it's done)"
-        print(f"  step {ctx.step_index + 1:>2}  {text[:48]:<48} {target:<52} {seconds:4.1f} s")
+        print(
+            paint(f"  step {ctx.step_index + 1:>2}", "bold", "cyan")
+            + "  "
+            + paint(f"{text[:48]:<48}", "bold")
+            + " "
+            + paint(f"{target:<52}", "dim" if not target.startswith("(") else "magenta")
+            + paint(f" {seconds:4.1f} s", "dim")
+        )
         if self.cfg.env.headless:
             return out
         if self.step:
@@ -341,40 +391,54 @@ class LivePolicy(Policy):
 def report(task: Task, traj: Trajectory, model_s: float | None = None) -> None:
     last = traj.steps[-1] if traj.steps else None
     if last and last.error:
-        print(f"         ↳ failed: {friendly(last.error)}")
+        print(paint(f"         ↳ failed: {friendly(last.error)}", "red"))
     if (
         model_s is None
     ):  # step latencies include the demo's pauses; LivePolicy passes pure model time
         model_s = sum(s.latency_s for s in traj.steps)
-    print(f"\n  Cart now:  {describe_cart(traj.final_state.get('cart', []))}")
+    expected = next((s.params.get("items") for s in task.success if "items" in s.params), None)
+    cart = traj.final_state.get("cart", [])
+    print(f"\n  Cart now:  {describe_cart(cart, expected)}")
     if task.id == "custom":
         print(
-            f"  {len(traj.steps)} steps, {model_s:.1f} s of model time (no automatic check "
-            "for a free-text instruction)"
+            paint(
+                f"  {len(traj.steps)} steps, {model_s:.1f} s of model time (no automatic check "
+                "for a free-text instruction)",
+                "dim",
+            )
         )
         return
-    expected = next((s.params.get("items") for s in task.success if "items" in s.params), None)
     if expected is not None:
         print(f"  Expected:  {describe_cart(expected)}")
-    verdict = "✅ task complete" if traj.success else "❌ task not completed"
+    verdict = (
+        paint("✅ task complete", "bold", "green")
+        if traj.success
+        else paint("❌ task not completed", "bold", "red")
+    )
     ending = {
         "stop": "agent stopped",
         "max_steps": "ran out of steps",
         "invalid_limit": "too many failed actions in a row",
     }[traj.terminated]
-    print(f"  {verdict}  ({len(traj.steps)} steps, {ending}, {model_s:.1f} s of model time)")
+    print(
+        f"  {verdict}"
+        + paint(f"  ({len(traj.steps)} steps, {ending}, {model_s:.1f} s of model time)", "dim")
+    )
 
 
 # --------------------------------------------------------------------------- main
 
 
 def pick_task(tasks: dict[str, Task]) -> Task | None:
-    print("\nTasks (held-out product variants, never targets during training):")
+    print(
+        paint("\nTasks", "bold")
+        + paint(" (held-out product variants, never targets during training):", "dim")
+    )
     showcase = [tasks[i] for i in SHOWCASE if i in tasks]
     for n, t in enumerate(showcase, 1):
-        print(f"  {n}. {t.intent}")
-    print("  or type your own instruction, or q to quit")
-    choice = input("> ").strip()
+        print(f"  {paint(f'{n}.', 'bold', 'cyan')} {t.intent}")
+    print(paint("  or type your own instruction, or q to quit", "dim"))
+    choice = input(paint("> ", "bold", "cyan")).strip()
     if choice.lower() in {"q", "quit", ""}:
         return None
     if choice.isdigit() and 1 <= int(choice) <= len(showcase):
@@ -393,9 +457,14 @@ def run(
     tour: bool = False,
     window: float = 0.0,
 ) -> Trajectory:
-    print(f"\n━━ {label} ━━  {task.intent}")
+    print(
+        "\n"
+        + paint(f"━━ {label} ━━", "bold", label_color(label))
+        + "  "
+        + paint(task.intent, "bold")
+    )
     if task.initial_state.get("cart"):
-        print(f"  Cart at start: {describe_cart(task.initial_state['cart'])}")
+        print(paint(f"  Cart at start: {describe_cart(task.initial_state['cart'])}", "dim"))
     live = LivePolicy(policy, env, pause_s, step=step, tour=tour, window=window)
     traj = run_episode(env, live, task, cfg)
     report(task, traj, sum(live.model_s))
@@ -493,7 +562,7 @@ def main() -> int:
         print(f"Rounded {n} linear layers to 4-bit NF4 values, as in training")
     if args.compare:
         policy.model.load_adapter(args.baseline, adapter_name="baseline")
-    print(f"Model ready in {time.perf_counter() - start:.0f} s")
+    print(paint(f"Model ready in {time.perf_counter() - start:.0f} s", "bold", "green"))
 
     def run_task(task: Task) -> None:
         if args.with_base and args.adapter:
@@ -539,8 +608,12 @@ def main() -> int:
                 env.reset(custom_task("showroom"))
                 place_window(env, args.window)
                 print(
-                    "Browser is open at the shop. Click around freely; every task starts from a "
-                    "fresh page with its own starting cart.",
+                    paint("Browser is open at the shop.", "bold", "green")
+                    + paint(
+                        " Click around freely; every task starts from a fresh page with its "
+                        "own starting cart.",
+                        "dim",
+                    ),
                     flush=True,
                 )
             if args.eval:
@@ -551,7 +624,7 @@ def main() -> int:
                 while (task := pick_task(tasks)) is not None:
                     run_task(task)
     except KeyboardInterrupt:
-        print("\nStopped.")
+        print(paint("\nStopped.", "dim"))
     finally:
         policy.close()
     return 0
