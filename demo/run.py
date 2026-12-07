@@ -224,7 +224,8 @@ class LivePolicy(Policy):
             print(f"         ↳ failed: {friendly(ctx.history[-1].error)}")
         if ctx.step_index == 0 and (self.step or self.tour) and not self.cfg.env.headless:
             self._wait(
-                "         Shop is open with the starting cart. Press any key to let the model start  "
+                "         Shop is open with the starting cart (look, don't click: the model has "
+                "already read this page). Press any key to let it start  "
             )
         start = time.perf_counter()
         out = self.inner.act(messages, ctx)
@@ -453,6 +454,19 @@ def main() -> int:
 
     try:
         with make_env(cfg) as env:
+            if (
+                (args.step or args.tour)
+                and not args.headless
+                and not (args.eval or args.task or args.instruction)
+            ):
+                # Showroom: open the shop (empty cart) before the menu so the audience can see the
+                # site. Browse it freely: each task starts from a fresh page with its own cart.
+                env.reset(custom_task("showroom"))
+                print(
+                    "Browser is open at the shop. Click around freely; every task starts from a "
+                    "fresh page with its own starting cart.",
+                    flush=True,
+                )
             if args.eval:
                 evaluate(policy, env, list(tasks.values()), cfg)
             elif args.task or args.instruction:
