@@ -62,6 +62,8 @@ Each run writes its fully resolved config to `runs/<run_id>/config.yaml`, so any
 | `include_page_text` | `true` | Include visible page text in the observation |
 | `max_page_text_chars` | `600` | Truncation length for page text |
 | `max_errors` | `5` | Maximum form/validation errors shown |
+| `relative_url` | `false` | Show the URL without scheme, host and (for `file://` pages) directories, e.g. `mock_shop.html#cart`. Saves about 29 tokens per step and keeps prompts identical across machines |
+| `dedupe_page_text` | `false` | Remove text already listed as element labels or dropdown options from the page text, before truncation. Keeps messages, prices and descriptions; about 10% of the prompt on the v2 shop |
 
 ### `agent`
 

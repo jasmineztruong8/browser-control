@@ -1,56 +1,125 @@
 # Demo
 
-You type a shopping instruction, and the trained agent carries it out in a visible Chromium window on the mock shop. You can watch it search, open the right product, pick the variant, set the quantity and edit the cart. The terminal prints each step: the model's action, the element it targets, and how long the model took. The page outlines that element just before the action runs.
+The demo shows the trained agent shopping in a real browser window. It gets a plain-English instruction, for example "I need five 1 L Plastic Water Bottles", and it searches, opens the product, picks the size, sets the quantity and adds the items to the cart.
 
-For a task from the task set, the result is decided by the same automatic check used in evaluation: the final cart must exactly match the expected cart.
+The demo runs each task twice:
 
-## Setup
+1. With the **SFT-only** model, which usually fails.
+2. With the **RL-trained** model, which succeeds.
 
-These steps go on top of the main setup in the repository README.
+An automatic check prints ✅ or ❌ after each run. It's the same check used in our evaluation. Everything runs locally on a Mac, with no GPU server or GCP. The internet is only needed once, during setup, to download the model.
 
-```bash
-pip install -e ".[train]"
-```
+The guide has three parts:
 
-Then put the trained adapters in `checkpoints/`:
+- **Part 1** sets up your Mac. Do it once, before presentation day.
+- **Part 2** checks that the demo works on your Mac. Also before presentation day.
+- **Part 3** is what to do in the slot.
 
-| Folder | Condition | Role in the demo |
-| --- | --- | --- |
-| `checkpoints/grpo_subgoal/` | D. GRPO with subgoal rewards (best on test, 62%) | The agent |
-| `checkpoints/sft/` | A. SFT on the original catalog (40%) | Comparison with `--compare` |
+Every command runs in Terminal from the repo folder. The examples assume the repo is at `~/src/browser-control`; use your own path if it's elsewhere.
 
-The script finds these folders by default. Each one holds `adapter_config.json` and `adapter_model.safetensors`.
+---
 
-The demo runs:
+## Part 1: Set up your Mac (once, about 20 minutes)
 
-- **On a CUDA GPU** in 4-bit, as in training.
-- **On an Apple-silicon Mac** in bf16 on the Mac's GPU, because bitsandbytes 4-bit needs CUDA. This needs about 8 GB of free memory. The adapters were trained against the 4-bit model, so the script rounds the base weights to the same 4-bit (NF4) values bitsandbytes would produce. Without that, the RL adapter drops from 28/47 to 25/47. `--no-nf4` turns the rounding off.
+You need an **Apple-silicon Mac** (M1 or later) with **16 GB+ of memory** and Python 3.10 or newer.
 
-The first run downloads Qwen2.5-3B-Instruct (about 6 GB).
+> **Intel Mac?** The demo still runs, but on the CPU. It's much slower, so time it in Part 2 before relying on it live.
 
-## Running it
+### 1. Get the latest code
 
 ```bash
-python demo/run.py                  # menu of held-out tasks, or type your own instruction
-python demo/run.py --compare        # same menu; each task runs with SFT first, then RL
-python demo/run.py --task update_pens_10pack_5_to_2 --compare
-python demo/run.py --instruction "Add two blue Ceramic Travel Mugs to the cart"
-python demo/run.py --list           # all 47 test tasks
-python demo/run.py --check          # headless: loads the model and runs one task
-python demo/run.py --eval           # headless: every test task, success rate and timing
+cd ~/src/browser-control
+git checkout main
+git pull
 ```
 
-More options:
+Check that `demo/run.py` exists. It arrived with PR #12.
 
-- `--adapter none` runs the base model.
-- `--pause 0` removes the pause between steps.
-- `--headless` hides the browser.
+### 2. Activate the project's Python environment
 
-### Free-text instructions
+If the repo already has a `.venv` folder:
 
-A free-text instruction starts with an empty cart. It has no automatic check, so the script only shows the final cart.
+```bash
+source .venv/bin/activate
+```
 
-The model was trained on the shop's own products. Instructions about them, such as mugs, bottles, speakers, pens and t-shirts, are the representative use case.
+If it doesn't, create one first:
+
+```bash
+python3 --version                    # must be 3.10 or newer
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+✔️ Your prompt now starts with `(.venv)`. You'll need to run `source .venv/bin/activate` in **every new Terminal window**.
+
+### 3. Install the model libraries and the browser
+
+Run this even if you've installed the project before. The demo needs the `train` extras (PyTorch, transformers, peft), which a basic install leaves out. If they're already installed, this finishes quickly.
+
+```bash
+pip install -e ".[dev,train]"
+playwright install chromium
+```
+
+### 4. Put the two trained adapters in `checkpoints/`
+
+These are the adapters from our 2026-11-29 runs, in `browser-control-adapters-sft-grpo_subgoal.zip` on the team Drive. Unzip it and move the two folders so you end up with:
+
+```
+checkpoints/sft/               # SFT model (Condition A)
+checkpoints/grpo_subgoal/      # RL model (Condition D, GRPO + subgoal rewards)
+```
+
+Each folder must contain `adapter_config.json` and `adapter_model.safetensors`. Check with:
+
+```bash
+ls checkpoints/sft checkpoints/grpo_subgoal
+```
+
+> If you have adapters with other names from the VM, for example `checkpoints/grpo_subgoal_v2`, you can copy or rename them to these two names. Or pass them explicitly with `--adapter <path> --baseline <path>`.
+
+### 5. First run: download the base model
+
+```bash
+python demo/run.py --check
+```
+
+The first time, this downloads Qwen2.5-3B-Instruct, about 6 GB, so it takes a few minutes on good Wi-Fi. After that it's cached and loads in about 10 seconds. It ends with:
+
+```
+  Cart now:  5 × Plastic Water Bottle (1 L)
+  Expected:  5 × Plastic Water Bottle (1 L)
+  ✅ task complete  (6 steps, agent stopped, ...)
+```
+
+✔️ If you see ✅, setup is done.
+
+---
+
+## Part 2: Check it on your Mac (before presentation day, about 15 minutes)
+
+The menu tasks were chosen because SFT failed and RL succeeded on Jasmine's MacBook in repeated runs. A different Mac can behave slightly differently, so confirm them on yours.
+
+**1. Run the menu tasks.** Start the demo:
+
+```bash
+python demo/run.py --compare
+```
+
+Type `1` and watch both runs. Then do the same for `2`, `3`, `4` and `5`, and type `q` to quit. Each task should show **SFT ❌, then RL ✅**.
+
+**2. Run them a second time.** Repeat step 1. The model picks its actions the same way every time, so results should repeat, but checking twice is cheap.
+
+**3. Note any task that doesn't show SFT ❌ then RL ✅.** Avoid it live. Task 1 (water bottles) and task 2 (gel pens) are the planned ones.
+
+**4. Measure the full test set** (about 4 minutes, no browser window):
+
+```bash
+python demo/run.py --eval
+```
+
+Note the last lines, the RL model's success out of 47 and the time per step, then run it for the SFT model:
 
 ## Side-by-side replay: decisions and tokens per step
 
@@ -88,44 +157,127 @@ Any folder written by `python -m browser_agent.rollout` works as a run, and so d
 Labels are free text, so say what differs: the training method, the prompt, or both. A run evaluated with a different prompt variant needs the same observation and prompt overrides it was trained with. `scripts/token_ablation.sh` (on the `feature/token-optimization` branch) shows them for each variant.
 
 ## Measured on a MacBook Pro (M5 Pro, 48 GB)
+```bash
+python demo/run.py --eval --adapter checkpoints/sft
+```
 
-These numbers come from `python demo/run.py --eval`, which runs all 47 held-out test tasks with greedy decoding. They use bf16 with NF4 rounding. The L4 column is the 4-bit result from [results/v2_sft_vs_rl](../results/v2_sft_vs_rl/README.md).
+On Jasmine's MacBook the result was RL **28/47** and SFT **16/47**, at about **0.4 s per step**. Slide 7 quotes those numbers. If yours are different, update slide 7 to your numbers, because you'll be presenting on your machine.
 
-| | Base model | A. SFT (`sft`) | D. GRPO + subgoal (`grpo_subgoal`) |
-| --- | ---: | ---: | ---: |
-| Test success, this Mac | 0/47 | 16/47 (34%) | **28/47 (60%)** |
-| Test success, L4 4-bit | 1/47 | 19/47 (40%) | 29/47 (62%) |
-| `add_to_cart` / `update_quantity` / `remove_item` / `swap_item` | 0 / 0 / 0 / 0 | 7 / 7 / 2 / 0 | 7 / 14 / 7 / 0 |
-| Mean steps per task | 7.1 | 6.6 | 5.4 |
-| Invalid-action rate | 15% | 13% | 8% |
-| Model time per step | 0.49 s | 0.42 s | 0.41 s |
+**5. Record the backup video.** See [Recording the backup video](#recording-the-backup-video).
 
-Other measurements on this Mac:
+---
 
-- **Model load:** 3–8 s. The NF4 rounding is included in that time.
-- **Full `--eval`:** 2–4 minutes.
-- **Live demo:** a task takes roughly 5–15 s with the default 0.6 s pause per step.
+## Part 3: In the presentation slot
 
-Greedy decoding of the 4-bit model on the L4 also varies by a few tasks between runs (see the results README). So the differences from the L4 column are within that noise.
+### About 10 minutes before
 
-**Menu tasks.** Every task in the menu (`SHOWCASE` in `run.py`) was checked with two repeated `--compare` runs on this Mac. Each time, the SFT adapter failed and the RL adapter succeeded. Four of the five tasks also showed that pattern on the L4.
+```bash
+cd ~/src/browser-control
+source .venv/bin/activate
+python demo/run.py --check          # warm-up, ends with ✅
+python demo/run.py --compare        # leave it waiting at the menu
+```
 
-## Presenter script (about 2 minutes)
+You'll see the menu:
 
-1. **Before the slot.** Run `python demo/run.py --check`, so the model is downloaded, cached and warm. Leave the terminal open at the menu: `python demo/run.py --compare`.
-2. **Set up the task (15 s).** "Our agent shops from a plain-English instruction. This task targets a product variant it never saw as a target during training."
-3. **Run the comparison (60–90 s).** Menu task 1 is the 1 L Plastic Water Bottle task.
-   - **SFT only:** the agent picks the size over and over, never adds anything, and runs out of steps. The check prints ❌.
-   - **RL adapter:** it searches, opens the product, picks the size, sets the quantity to 5, adds the bottles to the cart and stops, in 6 steps. The check prints ✅.
-   - **If you have time,** run task 2 (Gel Pens). SFT wanders onto the product page, while RL goes straight to the cart and edits the quantity.
-4. **Close with the evidence (15 s).** "Across all 47 held-out test tasks, the RL adapter succeeds on 28 on this laptop and the SFT adapter on 16, at about 0.4 s per step." Use the numbers from `--eval`.
+```
+Tasks (held-out product variants, never targets during training):
+  1. I need five 1 L Plastic Water Bottles. Add them to the shopping cart.
+  2. Update my cart so it has 2 of the Gel Pens (10-pack). Leave the other items unchanged.
+  3. Take the Ceramic Travel Mug (Blue) out of my cart. Leave the rest.
+  4. Update my cart so it has 4 of the Bluetooth Speaker (Teal). Leave the other items unchanged.
+  5. Set the quantity of the Wireless Earbuds (White) in my shopping cart to 1.
+  or type your own instruction, or q to quit
+>
+```
 
-### If something goes wrong
+**Leave it at the `>` prompt.** Then set up the screen:
 
-- **The agent fails live.** Say so, because that's an honest result: 4 in 10 test tasks still fail, and `swap_item` is never solved. Pick the next menu task, or play the backup recording.
-- **The model or browser won't start.** Play the backup recording, and label it as a recording.
-- **Interrupt a run** with Ctrl-C. The script stops cleanly.
+- Make the Terminal font big: press **Cmd +** a few times.
+- When a task starts, a Chromium window opens. Put the **browser on one side and Terminal on the other** so the room sees both.
+- Turn on Do Not Disturb, so no notifications pop up.
 
-### Backup recording
+### The demo, about 2–3 minutes
 
-Record the whole presenter script with QuickTime: File → New Screen Recording. Capture both the terminal and the browser window. Use the same tasks you'll show live.
+When slide 7 ("Live demo") is up, switch to Terminal.
+
+| You do | The screen shows | You say |
+| --- | --- | --- |
+| Type `1` and press Enter | The task text appears | "One plain-English instruction. This product variant was never a target during training." |
+| (wait about 15 s) | **SFT run.** The browser searches and opens the bottle, then keeps re-selecting "1 L" in the size dropdown. It never adds anything and runs out of steps. Terminal ends with `❌ task not completed`. | "This is the model after imitating demos of the old catalog. It gets stuck on the size dropdown." |
+| (wait about 8 s) | **RL run.** Search → open product → size 1 L → quantity 5 → Add to Cart → stop, in 6 steps. Each element is outlined in orange before it's clicked. Terminal ends with `✅ task complete`. | "Same model after RL. It picks the right size, sets the quantity and stops. The ✅ comes from the automatic check, not from us." |
+| (back at the menu) | | "On all 47 test tasks this model succeeds on 28, against 16 for SFT, at about 0.4 seconds per step on a MacBook." (Use your numbers from Part 2.) |
+| **Only if there's time:** type `2` | Gel Pens task. SFT wanders onto the product page and fails. RL goes straight to the cart and changes the quantity in 4 steps. | "A cart-editing task, which is where RL improved the most." |
+
+Then switch back to the slides and continue with slide 8 (results).
+
+---
+
+## If something goes wrong
+
+| Problem | What to do |
+| --- | --- |
+| `ModuleNotFoundError: No module named 'pydantic'` (or another module) | The environment isn't active. Run `source .venv/bin/activate` and try again. |
+| `No module named 'torch'` | The `train` extras aren't installed. Run `pip install -e ".[dev,train]"` (Part 1, step 3). |
+| `error: no RL adapter at .../checkpoints/grpo_subgoal` | The adapters aren't in place. See Part 1, step 4. |
+| `Executable doesn't exist` (Playwright / Chromium) | Run `playwright install chromium`. |
+| The agent fails a task live | Say so honestly: "About 4 in 10 test tasks still fail." Then type another menu number you checked in Part 2. |
+| A run seems stuck | Press **Ctrl-C** (it stops cleanly), then run `python demo/run.py --compare` again. The model loads in about 10 s. |
+| Nothing starts at all | Play the backup recording and say it's a recording. |
+
+---
+
+## Recording the backup video
+
+1. Get to the menu with both windows arranged, as in Part 3.
+2. Open **QuickTime Player** → **File → New Screen Recording** → record the entire screen.
+3. Type `1` and narrate as in the table above. Optionally, also type `2`.
+4. Stop the recording from the menu-bar icon and save it on the Desktop.
+5. Watch it once to check that the Terminal text is readable.
+
+---
+
+## Reference
+
+### All commands
+
+Run these from the repo folder with the environment active.
+
+| Command | What it does |
+| --- | --- |
+| `python demo/run.py --compare` | **The demo.** A menu of tasks; each runs with SFT first, then RL. |
+| `python demo/run.py` | Same menu, RL model only. |
+| `python demo/run.py --check` | Warm-up: loads the model and runs one task without a browser window. |
+| `python demo/run.py --task update_pens_10pack_5_to_2 --compare` | Run one specific task. |
+| `python demo/run.py --instruction "Add two blue Ceramic Travel Mugs to the cart"` | Free-text instruction on an empty cart. It shows the final cart but has no automatic ✅/❌. |
+| `python demo/run.py --list` | List all 47 test tasks. |
+| `python demo/run.py --eval` | Run all 47 test tasks without a browser window, then print the success rate and timing. |
+
+Extra options:
+
+- `--adapter PATH` and `--baseline PATH` choose the RL and SFT adapters.
+- `--adapter none` runs the untrained base model.
+- `--pause 0` removes the 0.6 s pause between steps.
+- `--headless` hides the browser.
+
+### Measured on Jasmine's MacBook (M5 Pro, 48 GB)
+
+These numbers come from `python demo/run.py --eval` on all 47 held-out test tasks. The L4 row is the GPU result from [results/v2_sft_vs_rl](../results/v2_sft_vs_rl/README.md). The logs are in [results/demo_eval_mac](../results/demo_eval_mac/README.md).
+
+| | SFT (`checkpoints/sft`) | RL (`checkpoints/grpo_subgoal`) |
+| --- | ---: | ---: |
+| Test success, MacBook | 16/47 (34%) | **28/47 (60%)** |
+| Test success, L4 GPU (4-bit) | 19/47 (40%) | 29/47 (62%) |
+| Add / update / remove / swap | 7 / 7 / 2 / 0 | 7 / 14 / 7 / 0 |
+| Mean steps per task | 6.6 | 5.4 |
+| Invalid-action rate | 13% | 8% |
+| Model time per step | 0.42 s | 0.41 s |
+
+- **Differences from the L4 row:** greedy decoding of the 4-bit model on the L4 also varies by a few tasks between runs, so the gaps are within noise.
+- **Menu tasks** (`SHOWCASE` in `run.py`): each one was checked with two repeated `--compare` runs on that MacBook. Every time, SFT failed and RL succeeded.
+
+### How it runs on a Mac
+
+- **No 4-bit on a Mac:** the 4-bit library (bitsandbytes) needs an NVIDIA GPU, so on a Mac the model runs in bf16 on the Mac's GPU (or on the CPU on an Intel Mac). It needs about 8 GB of free memory.
+- **Matching training:** the adapters were trained against the 4-bit model, so the script rounds the base weights to the same 4-bit (NF4) values. Without that rounding, the RL model drops from 28/47 to 25/47. `--no-nf4` turns it off.
+- **On an NVIDIA GPU**, the script loads the model in real 4-bit, as in training.

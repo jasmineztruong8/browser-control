@@ -26,6 +26,8 @@ observation:
   include_page_text: true
   max_page_text_chars: 600
   max_errors: 5
+  relative_url: false        # true: "mock_shop.html#cart" instead of the full file:// path
+  dedupe_page_text: false    # true: remove text already shown as element labels from the page text
 
 agent:
   allowed_actions: [click, type, scroll, stop]
