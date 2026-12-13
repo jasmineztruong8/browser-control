@@ -18,6 +18,6 @@ jobs:
           pip install -e ".[dev]"
           playwright install --with-deps chromium
       - name: Lint
-        run: ruff check src tests
+        run: ruff check src tests scripts demo
       - name: Test
         run: pytest -q
