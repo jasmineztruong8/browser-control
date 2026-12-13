@@ -1,0 +1,73 @@
+{
+  "run_id": "20261129-025423-sft",
+  "selected": {
+    "type": "eval",
+    "epoch": 3,
+    "val_loss": 0.0006738312540053442,
+    "val_episodes": 16,
+    "val_success_rate": 1.0,
+    "val_mean_reward": 1.0,
+    "val_mean_steps": 4.5625,
+    "val_invalid_action_rate": 0.0,
+    "val_mean_step_latency_s": 0.6219655469588996,
+    "val_rollout_s": 57.9,
+    "adapter": "checkpoints/20261129-025423-sft/epoch-3",
+    "train_loss": 0.0008941197073835536
+  },
+  "evals": [
+    {
+      "type": "eval",
+      "epoch": 0,
+      "val_loss": 2.2747890121956584,
+      "val_episodes": 16,
+      "val_success_rate": 0.0625,
+      "val_mean_reward": 0.0625,
+      "val_mean_steps": 2.75,
+      "val_invalid_action_rate": 0.2727272727272727,
+      "val_mean_step_latency_s": 1.7082698586590872,
+      "val_rollout_s": 81.5
+    },
+    {
+      "type": "eval",
+      "epoch": 1,
+      "val_loss": 0.015423283303355512,
+      "val_episodes": 16,
+      "val_success_rate": 0.9375,
+      "val_mean_reward": 0.9375,
+      "val_mean_steps": 4.625,
+      "val_invalid_action_rate": 0.0,
+      "val_mean_step_latency_s": 0.6262433444459355,
+      "val_rollout_s": 59.0,
+      "adapter": "checkpoints/20261129-025423-sft/epoch-1",
+      "train_loss": 0.5871406743976262
+    },
+    {
+      "type": "eval",
+      "epoch": 2,
+      "val_loss": 0.0022706225440686247,
+      "val_episodes": 16,
+      "val_success_rate": 1.0,
+      "val_mean_reward": 1.0,
+      "val_mean_steps": 4.5625,
+      "val_invalid_action_rate": 0.0,
+      "val_mean_step_latency_s": 0.6198473182465767,
+      "val_rollout_s": 57.7,
+      "adapter": "checkpoints/20261129-025423-sft/epoch-2",
+      "train_loss": 0.013767411290909632
+    },
+    {
+      "type": "eval",
+      "epoch": 3,
+      "val_loss": 0.0006738312540053442,
+      "val_episodes": 16,
+      "val_success_rate": 1.0,
+      "val_mean_reward": 1.0,
+      "val_mean_steps": 4.5625,
+      "val_invalid_action_rate": 0.0,
+      "val_mean_step_latency_s": 0.6219655469588996,
+      "val_rollout_s": 57.9,
+      "adapter": "checkpoints/20261129-025423-sft/epoch-3",
+      "train_loss": 0.0008941197073835536
+    }
+  ]
+}

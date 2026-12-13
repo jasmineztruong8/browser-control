@@ -64,7 +64,7 @@ playwright install chromium
 
 ### 4. Put the two trained adapters in `checkpoints/`
 
-These are the adapters from our 2026-11-29 runs, in `browser-control-adapters-sft-grpo_subgoal.zip` on the team Drive. Unzip it and move the two folders so you end up with:
+These are the adapters from our 2026-11-29 runs. They are committed to the repository, so after `git pull` (step 1) they are already in place:
 
 ```
 checkpoints/sft/               # SFT model (Condition A)
