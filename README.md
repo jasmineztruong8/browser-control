@@ -309,6 +309,8 @@ bash scripts/token_ablation.sh throughput                          # on the GPU 
 
 The report writes `results/token_ablation/summary.md` (test success, prompt tokens per step, SFT tokens per example, step latency and SFT time per variant, with the change against the baseline) and `results.csv` (one row per run). With throughput runs present it adds a table of browser interactions per GPU hour, split into generation, browser and gradient-update seconds per step, and `throughput.csv`. Run summaries now include `mean_prompt_tokens` and `mean_completion_tokens`.
 
+**Results** ([results/token_ablation/](results/token_ablation/README.md), full tables in [summary.md](results/token_ablation/summary.md)): the `combined` variant reads 28% fewer prompt tokens per step and solved 65% of test tasks against 59% for the full prompt (mean of two seeds). In RL it trains 26% faster per sequence but gives only about 9% more interactions per GPU hour, because generating the short action dominates each step. The full prompt alone moved 5 tasks between seeds, so gaps under about 5 tasks between variants are noise.
+
 To publish the runs behind the report (configs, metrics, demos and every test trajectory) to an existing Hugging Face dataset, after `hf auth login`:
 
 ```bash
