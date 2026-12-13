@@ -172,7 +172,16 @@ Every run is driven by a YAML config in `experiments/configs/`. Each one inherit
 
 ### Trained adapters
 
-The trained LoRA adapters (about 28 MB each) are not committed. The demo expects `checkpoints/sft` (Condition A) and `checkpoints/grpo_subgoal` (Condition D); see [demo/README.md, Part 1 step 4](demo/README.md#4-put-the-two-trained-adapters-in-checkpoints). You can also recreate them with the training commands below.
+The two LoRA adapters the demo and the reported results use are included in the repository, about 28 MB each:
+
+| Folder | Adapter | Test success (47 tasks) |
+| --- | --- | ---: |
+| [`checkpoints/sft/`](checkpoints/sft/README.md) | Condition A: SFT on the original catalog (run `20261129-025423-sft`) | 19/47 |
+| [`checkpoints/grpo_subgoal/`](checkpoints/grpo_subgoal/README.md) | Condition D: GRPO + subgoal reward (run `20261129-210847-grpo_subgoal_v2`) | 29/47 |
+
+Each folder holds `adapter_config.json`, `adapter_model.safetensors`, a model card and `selection.json`, the validation record that selected the checkpoint. They are the default adapter paths of the demo and of `sft.yaml`/`grpo_subgoal.yaml`, so the demo runs right after cloning. The base model (Qwen2.5-3B-Instruct) downloads from Hugging Face on first use.
+
+Retraining Condition A or D writes to these same folders and overwrites the committed adapters. Don't commit retrained adapters over them; give a retraining run another name with `--set run.name=<name>` to keep both.
 
 ## Quickstart: usage examples
 
@@ -347,7 +356,7 @@ python scripts/analyze_results.py --out results/v2_sft_vs_rl/analysis.md --plot 
 
 ## Demo
 
-Watch the trained agent shop in a visible browser. The demo gives the agent a plain-English instruction, runs the SFT adapter and then the RL adapter on it, and prints ✅ or ❌ from the same automatic check used in evaluation. It runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[dev,train]"` and the adapters in `checkpoints/`.
+Watch the trained agent shop in a visible browser. The demo gives the agent a plain-English instruction, runs the SFT adapter and then the RL adapter on it, and prints ✅ or ❌ from the same automatic check used in evaluation. It runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[dev,train]"`; the adapters are already in `checkpoints/`.
 
 ```bash
 python demo/run.py --check     # warm-up: loads the model, runs one task headless, ends with ✅

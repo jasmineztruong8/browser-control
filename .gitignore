@@ -12,7 +12,10 @@ venv/
 
 # Experiment outputs (keep curated results in results/)
 runs/
-checkpoints/
+checkpoints/*
+# ...except the two published adapters used by the demo (see README, "Trained adapters")
+!checkpoints/sft/
+!checkpoints/grpo_subgoal/
 wandb/
 
 # OS / editors
