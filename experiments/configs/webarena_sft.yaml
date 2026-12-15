@@ -1,0 +1,21 @@
+# SFT on verified scripted demonstrations from WebArena's shopping site itself (not the mock
+# shop). Train/val tasks are on products that never appear in the 30 test tasks of the pilot.
+# Built and run by scripts/webarena/run_training.sh.
+inherits: webarena_pilot.yaml
+
+run:
+  name: webarena_sft
+
+policy:
+  name: hf
+
+env:
+  block_external_requests: true   # product images from outside the site: slow, not needed
+
+training:
+  method: sft
+  learning_rate: 2.0e-4
+  epochs: 3
+
+tasks:
+  path: data/tasks/webarena_v1.json

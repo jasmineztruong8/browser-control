@@ -8,7 +8,12 @@ radio-button option such as Color). A product is kept only if a short search que
 its name brings it into the agent's observation of the search results, so every scripted demo
 is possible within the element budget. Families follow the mock shop's: ``add_to_cart``
 (start on the home page, empty cart), ``update_quantity`` and ``remove_item`` (start on the
-cart page with the product already in it). Every task is in the ``test`` split.
+cart page with the product already in it). Every task is in the ``--split`` split (``test`` by
+default). For training sets, ``--exclude`` skips the products of other task files (e.g. the
+test set), and ``--prefix`` keeps task ids distinct:
+
+    python scripts/webarena/make_pilot_tasks.py --split train --prefix wa_train --seed 1 \
+        --exclude data/tasks/webarena_pilot.json --add 120 --update 40 --remove 40 --out train.json
 """
 
 from __future__ import annotations
@@ -102,7 +107,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--add", type=int, default=8, help="add_to_cart tasks")
     ap.add_argument("--update", type=int, default=3, help="update_quantity tasks")
     ap.add_argument("--remove", type=int, default=3, help="remove_item tasks")
+    ap.add_argument("--split", default="test", help="split of every task (train, val or test)")
+    ap.add_argument("--prefix", default="wa", help="task id prefix")
+    ap.add_argument("--exclude", nargs="*", default=[], help="task files whose products to skip")
     args = ap.parse_args(argv)
+    excluded = set()
+    for path in args.exclude:
+        for t in json.load(open(path))["tasks"]:
+            items = list(t.get("initial_state", {}).get("cart", []))
+            items += [i for c in t["success"] for i in c.get("items", [])]
+            excluded |= {i["product_id"] for i in items}
     base = args.url.rstrip("/")
     cfg = load_config("experiments/configs/base.yaml")
     rng = random.Random(args.seed)
@@ -116,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
         for c in candidates(args.container, args.seed, limit=12 * need):
             if len(chosen) >= need:
                 break
+            if c["key"] in excluded:
+                continue
             prefix = c["name"][:40]
             for n in (3, 4, 5):
                 q = query_for(c["name"], n)
@@ -138,9 +154,9 @@ def main(argv: list[str] | None = None) -> int:
             item = {"product_id": key, "option": opt, "quantity": qty}
             tasks.append(
                 {
-                    "id": f"wa_add_{i:02d}",
+                    "id": f"{args.prefix}_add_{i:02d}",
                     "family": "add_to_cart",
-                    "split": "test",
+                    "split": args.split,
                     "intent": f'Add {qty} of the "{product}" with {c["option_title"]} "{opt}" '
                     "to my cart.",
                     "start_path": "/",
@@ -175,9 +191,9 @@ def main(argv: list[str] | None = None) -> int:
             start = {"product_id": key, "option": opt, "quantity": 1}
             tasks.append(
                 {
-                    "id": f"wa_update_{i:02d}",
+                    "id": f"{args.prefix}_update_{i:02d}",
                     "family": "update_quantity",
-                    "split": "test",
+                    "split": args.split,
                     "intent": f'Change the quantity of the "{product}" in my cart to {new_qty}.',
                     "start_path": "/checkout/cart/",
                     "initial_state": {"cart": [start]},
@@ -201,9 +217,9 @@ def main(argv: list[str] | None = None) -> int:
             start = {"product_id": key, "option": opt, "quantity": 1}
             tasks.append(
                 {
-                    "id": f"wa_remove_{i:02d}",
+                    "id": f"{args.prefix}_remove_{i:02d}",
                     "family": "remove_item",
-                    "split": "test",
+                    "split": args.split,
                     "intent": f'Remove the "{product}" from my cart.',
                     "start_path": "/checkout/cart/",
                     "initial_state": {"cart": [start]},
