@@ -1,6 +1,6 @@
 # Final Project Proposal
 
-**Team:** Gia Yang (cy2866), Jasmine Truong (jt3595), Nicolas Hunt (2905)
+**Team:** Gia Yang (cy2866), Jasmine Truong (jt3595), Nicolas Hunt (nh2905)
 
 ## Overview
 
