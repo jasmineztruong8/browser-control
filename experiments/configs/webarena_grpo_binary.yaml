@@ -1,0 +1,8 @@
+# Condition C on WebArena's shopping site: GRPO with the same binary reward as B.
+inherits: webarena_rloo.yaml
+
+run:
+  name: webarena_grpo_binary
+
+training:
+  method: grpo

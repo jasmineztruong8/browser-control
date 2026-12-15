@@ -8,6 +8,7 @@
 #   scripts/gcp/vm.sh webarena [K=V]    run the WebArena shopping pilot in the background on the VM
 #   scripts/gcp/vm.sh webarena-logs     follow the WebArena pilot's output
 #   scripts/gcp/vm.sh webarena-train    train on WebArena's shop and test on the pilot's 30 tasks
+#   scripts/gcp/vm.sh webarena-rl       RLOO, GRPO, GRPO-subgoal on WebArena (after webarena-train)
 #   scripts/gcp/vm.sh shop              start WebArena's shopping site on the VM (after a VM start)
 #   scripts/gcp/vm.sh tunnel            show the VM's shop at http://localhost:7770 here (Ctrl-C ends)
 #   scripts/gcp/vm.sh fetch             copy the VM's runs/ to runs/gcp/ here
@@ -213,6 +214,24 @@ cmd_webarena_train() {
 
 cmd_webarena_train_logs() { remote "tail -n 200 -f $REMOTE_DIR/runs/webarena_train.log"; }
 
+# Settings for scripts/webarena/run_rl.sh (RL_BUDGET=, CONDITIONS=) go after the command.
+cmd_webarena_rl() {
+  sync_code
+  local settings="${*:-}"
+  remote "set -e
+    cd $REMOTE_DIR
+    if tmux has-session -t webarena-rl 2>/dev/null; then
+      echo 'WebArena RL is already running. Follow it with: scripts/gcp/vm.sh webarena-rl-logs'
+      exit 1
+    fi
+    mkdir -p runs
+    tmux new-session -d -s webarena-rl \"env $settings bash scripts/webarena/run_rl.sh 2>&1 | tee -a runs/webarena_rl.log\"
+    echo 'WebArena RL queued on the VM (it starts when webarena-train ends).'"
+  echo "Follow it with: scripts/gcp/vm.sh webarena-rl-logs     When it's done: scripts/gcp/vm.sh fetch"
+}
+
+cmd_webarena_rl_logs() { remote "tail -n 200 -f $REMOTE_DIR/runs/webarena_rl.log"; }
+
 cmd_webarena_logs() { remote "tail -n 200 -f $REMOTE_DIR/runs/webarena_pilot.log"; }
 
 # WebArena's shop in Docker on the VM. Containers don't come back after a VM stop, so run this
@@ -251,6 +270,8 @@ case "${1:-}" in
   webarena-logs) cmd_webarena_logs ;;
   webarena-train) shift && cmd_webarena_train "$@" ;;
   webarena-train-logs) cmd_webarena_train_logs ;;
+  webarena-rl) shift && cmd_webarena_rl "$@" ;;
+  webarena-rl-logs) cmd_webarena_rl_logs ;;
   fetch) cmd_fetch ;;
   shop) cmd_shop ;;
   tunnel) cmd_tunnel ;;
@@ -263,7 +284,7 @@ case "${1:-}" in
   stop) "${GC[@]}" compute instances stop "$VM_NAME" "${ZONE_ARGS[@]}" ;;
   delete) "${GC[@]}" compute instances delete "$VM_NAME" "${ZONE_ARGS[@]}" ;;
   *)
-    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

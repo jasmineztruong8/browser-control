@@ -1,0 +1,10 @@
+# Condition D on WebArena's shopping site: GRPO with binary success plus bounded subgoal rewards
+# (searched, on the product page, in the cart; quantity set; item removed).
+inherits: webarena_grpo_binary.yaml
+
+run:
+  name: webarena_grpo_subgoal
+
+reward:
+  type: subgoal
+  subgoal_normalize: true

@@ -1,0 +1,22 @@
+# Condition B on WebArena's shopping site: RLOO with binary reward, from the mock-shop SFT
+# adapter (Condition A), on the train tasks of webarena_v1.json (products disjoint from the 30
+# test tasks). Same design as the mock shop: demonstrations cover a different site than RL.
+inherits: rloo.yaml
+
+run:
+  name: webarena_rloo
+
+env:
+  name: webarena_shop
+  start_url: ${WEBARENA_SHOPPING_URL:-http://localhost:7770}
+  action_timeout_ms: 10000
+  navigation_timeout_ms: 30000
+  settle_ms: 300
+  block_external_requests: true
+
+training:
+  init_checkpoint: checkpoints/sft   # Condition A, trained on mock-shop demos only
+
+tasks:
+  path: data/tasks/webarena_v1.json
+  split: train
