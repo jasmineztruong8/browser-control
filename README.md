@@ -6,6 +6,8 @@ COMS E6998-007 Introduction to LLM-Based Generative AI Systems, Columbia Univers
 
 **Team:** Jasmine Truong, Gia Yang, Nicolas Hunt
 
+**Demo video:** https://youtu.be/HolZmMPk2O8
+
 A browser-control agent that completes shopping tasks ("Update my cart so it has 4 of the Bluetooth Speaker (Teal)") by reading a compact view of the page and issuing `click`, `type`, `scroll` and `stop` actions in a real browser. It runs on a self-hosted shopping site modelled on WebArena's Magento store. We study how policy optimization (RLOO vs. GRPO), reward design (binary vs. bounded subgoal rewards) and reasoning prompts (action-only vs. plan-then-act) affect task completion, starting from a supervised fine-tuning (SFT) baseline on Qwen2.5-3B-Instruct.
 
 ## Contents
@@ -358,7 +360,7 @@ python scripts/analyze_results.py --out results/v2_sft_vs_rl/analysis.md --plot 
 
 ## Demo
 
-Watch the trained agent shop in a visible browser. The demo gives the agent a plain-English instruction, runs the SFT adapter and then the RL adapter on it, and prints ✅ or ❌ from the same automatic check used in evaluation. It runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[dev,train]"`; the adapters are already in `checkpoints/`.
+Watch the trained agent shop in a visible browser ([recorded demo video](https://youtu.be/HolZmMPk2O8)). The demo gives the agent a plain-English instruction, runs the SFT adapter and then the RL adapter on it, and prints ✅ or ❌ from the same automatic check used in evaluation. It runs on a CUDA GPU or an Apple-silicon Mac, and needs `pip install -e ".[dev,train]"`; the adapters are already in `checkpoints/`.
 
 ```bash
 python demo/run.py --check     # warm-up: loads the model, runs one task headless, ends with ✅
