@@ -60,8 +60,14 @@ class WebArenaShopEnv(PlaywrightEnv):
         page = self._page
         page.goto(f"{self.base_url}/{product_id}.html")
         if option:
-            for value in option.split(", "):
-                page.get_by_label(value, exact=True).first.check()
+            # One radio option per product here, and its label can itself contain ", " (e.g.
+            # 'Throw Pillow, 18.5" x 18.5"'): try the whole value before splitting it. A label
+            # can also carry a price surcharge after the value, hence the prefix match.
+            full = page.get_by_label(option, exact=True)
+            values = [option] if full.count() else option.split(", ")
+            for value in values:
+                exact = page.get_by_label(value, exact=True)
+                (exact if exact.count() else page.get_by_label(value)).first.check()
         page.locator("#qty").fill(str(quantity))
         page.locator("#product-addtocart-button").click()
         page.locator(".message-success").first.wait_for(timeout=15000)

@@ -3,9 +3,11 @@
 # Run ON the GPU VM (scripts/gcp/vm.sh webarena-train starts it in tmux).
 #
 #  1. start the shop; build train/val tasks on products not in the test set
-#  2. SFT on scripted demonstrations replayed on the real site (webarena_sft.yaml)
-#  3. evaluate the new adapter greedily on the 30 test tasks, with a video per episode
-#  4. write summary.md next to the zero-shot pilot's numbers
+#  2. replay every scripted demo once (validate_tasks.py): drop tasks whose reset or demo fails,
+#     keep the demos for SFT
+#  3. SFT on those demonstrations (webarena_sft.yaml)
+#  4. evaluate the new adapter greedily on the 30 test tasks, with a video per episode
+#  5. write summary.md next to the zero-shot pilot's numbers
 #
 # Settings: N_TRAIN_ADD/N_TRAIN_UPDATE/N_TRAIN_REMOVE, N_VAL_ADD/N_VAL_UPDATE/N_VAL_REMOVE, EPOCHS.
 set -euo pipefail
@@ -17,6 +19,7 @@ OUT="runs/webarena_train/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
 TEST=data/tasks/webarena_pilot.json
 TASKS=data/tasks/webarena_v1.json
+DEMOS=runs/webarena_train/demos.jsonl  # validated demos, shared by every rerun
 log() { echo; echo "== $(date +%H:%M:%S) $*"; }
 
 log "Starting the shopping site"
@@ -44,9 +47,20 @@ print("tasks:", dict(Counter((t["split"], t["family"]) for t in tasks)))
 PY
 fi
 
-log "SFT on WebArena demonstrations"
-$PY -m browser_agent.training.sft --config experiments/configs/webarena_sft.yaml \
-  --set run.output_dir="$OUT" training.epochs="${EPOCHS:-3}" 2>&1 | grep -v "pipe closed" | tee "$OUT/sft.log" | tail -15
+if [[ ! -f "$DEMOS" ]]; then
+  log "Validating tasks (one scripted demo each)"
+  $PY scripts/webarena/validate_tasks.py "$TASKS" --demos "$DEMOS.tmp" 2>&1 | tail -25
+  mv "$DEMOS.tmp" "$DEMOS"
+fi
+
+if [[ -f checkpoints/webarena_sft/adapter_config.json ]]; then
+  log "Skip SFT (checkpoints/webarena_sft exists)"
+else
+  log "SFT on WebArena demonstrations"
+  $PY -m browser_agent.training.sft --config experiments/configs/webarena_sft.yaml \
+    --set run.output_dir="$OUT" training.epochs="${EPOCHS:-3}" training.demos_path="$DEMOS" \
+    2>&1 | grep -v "pipe closed" | tee "$OUT/sft.log" | tail -15
+fi
 
 log "Test: SFT on WebArena, 30 held-out tasks"
 $PY -m browser_agent.rollout --config experiments/configs/webarena_pilot.yaml --set tasks.path="$TEST" \
