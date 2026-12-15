@@ -23,6 +23,7 @@ T = TypeVar("T")
 # Modules that register components when imported. Add new modules here.
 PLUGIN_MODULES = [
     "browser_agent.env.mock_shop",
+    "browser_agent.env.webarena_shop",
     "browser_agent.policy",
     "browser_agent.rewards",
     "browser_agent.checks",

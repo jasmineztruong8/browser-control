@@ -1,0 +1,22 @@
+# The WebArena pilot with a trimmed observation: elements in the header links, category menu,
+# footer, image gallery, product tabs, related products and review links are left out, so a
+# full page of search results fits in observation.max_elements.
+inherits: webarena_pilot.yaml
+
+run:
+  name: webarena_pilot_trimmed
+
+observation:
+  exclude_selectors:
+    - .panel.header
+    - nav.navigation
+    - .page-footer
+    - .fotorama
+    - .product.info.detailed
+    - .block.related
+    - .block.upsell
+    - .product-item-photo
+    - .toolbar-products .modes
+    - .actions-secondary
+    - .product-reviews-summary
+    - .breadcrumbs

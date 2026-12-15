@@ -60,10 +60,11 @@ _EXTRACT_JS = """
     return r.width > 0 || r.height > 0;
   };
 
+  const excluded = (el) => opts.exclude.some(sel => el.closest(sel));
   const elements = [];
   for (const el of document.querySelectorAll(selector)) {
     if (elements.length >= opts.maxElements) break;
-    if (el.disabled || !visible(el)) continue;
+    if (el.disabled || !visible(el) || excluded(el)) continue;
     const id = elements.length;
     el.setAttribute(ATTR, String(id));
     const role = roleOf(el);
@@ -123,6 +124,7 @@ def observe(page: Page, cfg: ObservationConfig) -> Observation:
             "attr": AGENT_ID_ATTR,
             "maxElements": cfg.max_elements,
             "includeText": cfg.include_page_text,
+            "exclude": list(cfg.exclude_selectors),
         },
     )
     elements = []

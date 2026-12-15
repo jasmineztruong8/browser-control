@@ -1,0 +1,17 @@
+# Pilot on WebArena's shopping site (Magento 2), see scripts/webarena/README.md.
+# The site runs in Docker on the same machine: scripts/webarena/start_shop.sh.
+inherits: base.yaml
+
+run:
+  name: webarena_pilot
+
+env:
+  name: webarena_shop
+  start_url: ${WEBARENA_SHOPPING_URL:-http://localhost:7770}
+  action_timeout_ms: 10000
+  navigation_timeout_ms: 30000
+  settle_ms: 300
+
+tasks:
+  path: data/tasks/webarena_pilot.json
+  split: test

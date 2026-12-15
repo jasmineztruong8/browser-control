@@ -54,6 +54,8 @@ class EnvConfig(_Section):
     scroll_pixels: int = Field(600, ge=1)
     viewport: ViewportConfig = Field(default_factory=ViewportConfig)
     launch_args: list[str] = Field(default_factory=list)
+    record_video_dir: str | None = None  # save a .webm clip of every episode here
+    block_external_requests: bool = False  # abort requests to hosts other than the site's
 
 
 class ObservationConfig(_Section):
@@ -65,6 +67,7 @@ class ObservationConfig(_Section):
     max_errors: int = Field(5, ge=0)
     relative_url: bool = False  # show the URL without scheme, host and directories
     dedupe_page_text: bool = False  # drop element labels from the page text before truncating
+    exclude_selectors: list[str] = Field(default_factory=list)  # skip elements inside these
 
 
 class AgentConfig(_Section):

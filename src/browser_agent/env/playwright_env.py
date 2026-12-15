@@ -7,7 +7,9 @@ between episodes.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
 from playwright.sync_api import Error as PlaywrightError
@@ -26,6 +28,7 @@ class PlaywrightEnv(BrowserEnv):
         self._browser: Browser | None = None
         self._context: BrowserContext | None = None
         self.page: Page | None = None
+        self._task_id: str | None = None
 
     # ---- hooks for subclasses -------------------------------------------------------------
 
@@ -56,19 +59,55 @@ class PlaywrightEnv(BrowserEnv):
             )
         return self._browser
 
+    def _close_context(self) -> None:
+        """Close the episode's context; with video on, name the clip after the task."""
+        if self._context is None:
+            return
+        video = self.page.video if self.page is not None else None
+        try:
+            self._context.close()
+        except PlaywrightError:
+            pass
+        if video is not None and self._task_id:
+            try:
+                video.save_as(str(Path(self.cfg.env.record_video_dir) / f"{self._task_id}.webm"))
+                video.delete()
+            except PlaywrightError:
+                pass
+        self._context = None
+
     def reset(self, task: Task) -> Observation:
         browser = self._ensure_browser()
-        if self._context is not None:
-            self._context.close()
+        self._close_context()
+        self._task_id = task.id
         vp = self.cfg.env.viewport
+        kwargs: dict[str, Any] = {}
         if vp.width > 0 and vp.height > 0:
-            self._context = browser.new_context(viewport={"width": vp.width, "height": vp.height})
+            kwargs["viewport"] = {"width": vp.width, "height": vp.height}
         else:  # fill the window (sized by env.launch_args, e.g. --window-size=W,H)
-            self._context = browser.new_context(no_viewport=True)
+            kwargs["no_viewport"] = True
+        if self.cfg.env.record_video_dir:
+            video_dir = Path(self.cfg.env.record_video_dir)
+            video_dir.mkdir(parents=True, exist_ok=True)
+            kwargs["record_video_dir"] = str(video_dir / ".raw")
+            if vp.width > 0 and vp.height > 0:
+                kwargs["record_video_size"] = {"width": vp.width, "height": vp.height}
+        self._context = browser.new_context(**kwargs)
         self._context.set_default_timeout(self.cfg.env.action_timeout_ms)
         self._context.set_default_navigation_timeout(self.cfg.env.navigation_timeout_ms)
         self.page = self._context.new_page()
-        self.page.goto(self.start_url(task))
+        start = self.start_url(task)
+        if self.cfg.env.block_external_requests:
+            host = urlsplit(start).netloc
+            self._context.route(
+                "**/*",
+                lambda route: (
+                    route.continue_()
+                    if urlsplit(route.request.url).netloc in ("", host)
+                    else route.abort()
+                ),
+            )
+        self.page.goto(start)
         self.prepare(task)
         self._settle()
         return self.observe()
@@ -122,7 +161,8 @@ class PlaywrightEnv(BrowserEnv):
             page.wait_for_timeout(self.cfg.env.settle_ms)
 
     def close(self) -> None:
-        for closer in (self._context, self._browser):
+        self._close_context()
+        for closer in (self._browser,):
             if closer is not None:
                 try:
                     closer.close()

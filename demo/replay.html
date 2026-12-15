@@ -86,7 +86,7 @@
 <div id="stage">
   <header>
     <div>
-      <div class="eyebrow">Held-out test task · replay of recorded greedy test episodes</div>
+      <div class="eyebrow" id="eyebrow">Held-out test task · replay of recorded greedy test episodes</div>
       <h1 id="task"></h1>
     </div>
     <div class="carts" id="carts"></div>
@@ -120,6 +120,16 @@ const CURSOR = `<svg viewBox="0 0 24 24"><path d="M4 2l16 11-7 1.5 4 7.5-3 1.5-4
   fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 
 document.getElementById("task").textContent = DATA.task;
+if (DATA.eyebrow) document.getElementById("eyebrow").textContent = DATA.eyebrow;
+// Bigger cursor, ripple and highlight when a wide real site is shrunk into each panel.
+const S = DATA.cursor_scale || 1;
+document.head.insertAdjacentHTML("beforeend", `<style>
+  .cursor { width: ${26 * S}px; height: ${26 * S}px; margin: ${-3 * S}px 0 0 ${-5 * S}px; z-index: 3; }
+  .ripple { width: ${50 * S}px; height: ${50 * S}px; margin: ${-25 * S}px 0 0 ${-25 * S}px;
+    border-width: ${3 * Math.min(S, 1.5)}px; z-index: 2; }
+  .box { border-width: ${3 * Math.min(S, 1.5)}px; z-index: 1;
+    box-shadow: ${S > 1 ? "0 0 0 4px rgba(255,200,0,.55)" : "none"}; }
+  .chip { z-index: 4; }</style>`);
 document.getElementById("carts").innerHTML =
   `Cart at start: <b>${DATA.start_cart}</b>` + (DATA.expected ? `<br>Goal: <b>${DATA.expected}</b>` : "");
 const cols = document.getElementById("cols");
