@@ -5,6 +5,8 @@
 #   scripts/gcp/vm.sh setup             clone the repo on the VM and install everything
 #   scripts/gcp/vm.sh pilot [KEY=VALUE] run the compute pilot in the background on the VM
 #   scripts/gcp/vm.sh logs              follow the pilot's output (Ctrl-C stops following only)
+#   scripts/gcp/vm.sh webarena [K=V]    run the WebArena shopping pilot in the background on the VM
+#   scripts/gcp/vm.sh webarena-logs     follow the WebArena pilot's output
 #   scripts/gcp/vm.sh fetch             copy the VM's runs/ to runs/gcp/ here
 #   scripts/gcp/vm.sh ssh               open a shell on the VM
 #   scripts/gcp/vm.sh status | start | stop | delete
@@ -174,6 +176,24 @@ cmd_pilot() {
 
 cmd_logs() { remote "tail -n 200 -f $REMOTE_DIR/runs/pilot.log"; }
 
+# Settings for scripts/webarena/run_pilot.sh (N_ADD=, RUNS=, ...) go after the command.
+cmd_webarena() {
+  sync_code
+  local settings="${*:-}"
+  remote "set -e
+    cd $REMOTE_DIR
+    if tmux has-session -t webarena 2>/dev/null; then
+      echo 'The WebArena pilot is already running. Follow it with: scripts/gcp/vm.sh webarena-logs'
+      exit 1
+    fi
+    mkdir -p runs
+    tmux new-session -d -s webarena \"env $settings bash scripts/webarena/run_pilot.sh 2>&1 | tee runs/webarena_pilot.log\"
+    echo 'WebArena pilot started on the VM. It keeps running if you disconnect.'"
+  echo "Follow it with: scripts/gcp/vm.sh webarena-logs     When it's done: scripts/gcp/vm.sh fetch"
+}
+
+cmd_webarena_logs() { remote "tail -n 200 -f $REMOTE_DIR/runs/webarena_pilot.log"; }
+
 cmd_fetch() {
   local dest="$REPO_ROOT/runs/gcp"
   mkdir -p "$dest"
@@ -186,6 +206,8 @@ case "${1:-}" in
   setup) cmd_setup ;;
   pilot) shift && cmd_pilot "$@" ;;
   logs) cmd_logs ;;
+  webarena) shift && cmd_webarena "$@" ;;
+  webarena-logs) cmd_webarena_logs ;;
   fetch) cmd_fetch ;;
   ssh) "${GC[@]}" compute ssh "$VM_NAME" "${SSH_ARGS[@]}" ;;
   status)
@@ -196,7 +218,7 @@ case "${1:-}" in
   stop) "${GC[@]}" compute instances stop "$VM_NAME" "${ZONE_ARGS[@]}" ;;
   delete) "${GC[@]}" compute instances delete "$VM_NAME" "${ZONE_ARGS[@]}" ;;
   *)
-    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

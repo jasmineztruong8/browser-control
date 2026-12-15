@@ -46,7 +46,9 @@ def run_episode(
 ) -> Trajectory:
     reward_fn = REWARDS.get(cfg.reward.type)
     tracker = SubgoalTracker(task)
+    episode_start = time.perf_counter()
     obs = env.reset(task)
+    reset_s = time.perf_counter() - episode_start
     tracker.update(env.get_state())
 
     steps: list[StepRecord] = []
@@ -122,6 +124,8 @@ def run_episode(
             "adapter": cfg.policy.adapter_path,
             "prompt_mode": cfg.prompt.mode,
             "reward_type": cfg.reward.type,
+            "reset_s": round(reset_s, 3),
+            "episode_s": round(time.perf_counter() - episode_start, 3),
         },
     )
 

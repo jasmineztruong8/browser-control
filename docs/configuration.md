@@ -42,7 +42,7 @@ Each run writes its fully resolved config to `runs/<run_id>/config.yaml`, so any
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `name` | `mock_shop` | Registered environment to use |
+| `name` | `mock_shop` | Registered environment to use: `mock_shop`, or `webarena_shop` for WebArena's shopping site (see `scripts/webarena/README.md`) |
 | `start_url` | `null` | Site URL. `null` uses the built-in mock shop page |
 | `headless` | `true` | Run Chromium without a window. Set `false` to watch the agent |
 | `max_steps` | `12` | Maximum actions per episode |
@@ -52,6 +52,8 @@ Each run writes its fully resolved config to `runs/<run_id>/config.yaml`, so any
 | `scroll_pixels` | `600` | Distance moved by one scroll action |
 | `viewport.width`, `viewport.height` | `1280`, `800` | Page viewport size. `0` for either: no fixed viewport, the page fills the window |
 | `launch_args` | `[]` | Extra Chromium command-line flags, e.g. `['--window-size=1200,900', '--window-position=0,0']` |
+| `record_video_dir` | `null` | Save a `.webm` clip of every episode in this folder, named after the task |
+| `block_external_requests` | `false` | Abort requests to hosts other than the site's, e.g. WebArena's product images on Amazon's CDN: faster, repeatable timing |
 
 ### `observation`
 
@@ -65,6 +67,7 @@ Each run writes its fully resolved config to `runs/<run_id>/config.yaml`, so any
 | `max_errors` | `5` | Maximum form/validation errors shown |
 | `relative_url` | `false` | Show the URL without scheme, host and (for `file://` pages) directories, e.g. `mock_shop.html#cart`. Saves about 29 tokens per step and keeps prompts identical across machines |
 | `dedupe_page_text` | `false` | Remove text already listed as element labels or dropdown options from the page text, before truncation. Keeps messages, prices and descriptions; about 10% of the prompt on the v2 shop |
+| `exclude_selectors` | `[]` | Leave out elements inside any of these CSS selectors, e.g. a site's header menu and footer, so the main content fits in `max_elements` |
 
 ### `agent`
 
