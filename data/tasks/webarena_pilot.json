@@ -1,0 +1,1754 @@
+{
+  "version": "webarena_pilot",
+  "site": "http://localhost:7770",
+  "tasks": [
+    {
+      "id": "wa_add_00",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"Famous Gold Gift Box of Black\" with Number of Items \"12\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "famous-gold-gift-box-of-black-white-cookies-18",
+              "option": "12",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "famous"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/famous-gold-gift-box-of-black-white-cookies-18.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "famous-gold-gift-box-of-black-white-cookies-18"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "famous gold gift",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Famous Gold Gift Box of Black & White Co",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "12",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_01",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"Malt - Crystal 75L - 1\" with Number of Items \"30\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "malt-crystal-75l-1-lb-milled-pack-of-10",
+              "option": "30",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "malt"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/malt-crystal-75l-1-lb-milled-pack-of-10.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "malt-crystal-75l-1-lb-milled-pack-of-10"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "malt crystal 75l",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Malt - Crystal 75L - 1 lb Milled (Pack o",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "30",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_02",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"AVMATRIX SE1217 Ultra Stream 1-Channel HDMI\" with Style \"SE1117\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "avmatrix-se1217-ultra-stream-1-channel-hdmi-type-a-encoder-for-live-streaming-se1217",
+              "option": "SE1117",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "avmatrix"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/avmatrix-se1217-ultra-stream-1-channel-hdmi-type-a-encoder-for-live-streaming-se1217.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "avmatrix-se1217-ultra-stream-1-channel-hdmi-type-a-encoder-for-live-streaming-se1217"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "avmatrix se1217 ultra",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "AVMATRIX SE1217 Ultra Stream 1-Channel H",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "SE1117",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_03",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"Ellesse Men's Letmedo Sweatshirt Black\" with Size \"Medium\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "ellesse-men-s-letmedo-sweatshirt-black",
+              "option": "Medium",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "ellesse"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/ellesse-men-s-letmedo-sweatshirt-black.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "ellesse-men-s-letmedo-sweatshirt-black"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "ellesse men s",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Ellesse Men's Letmedo Sweatshirt, Black",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Medium",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_04",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 3 of the \"Bedz King Bunk Beds Twin over\" with Color \"Grey\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "bedz-king-bunk-beds-twin-over-full-mission-style-with-end-ladder-and-a-full-trundle-gray",
+              "option": "Grey",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "bedz"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/bedz-king-bunk-beds-twin-over-full-mission-style-with-end-ladder-and-a-full-trundle-gray.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "bedz-king-bunk-beds-twin-over-full-mission-style-with-end-ladder-and-a-full-trundle-gray"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "bedz king bunk",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Bedz King Bunk Beds Twin over Full Missi",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Grey",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_05",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 3 of the \"Lush Decor White Nova Ruffle Window\" with Color \"Neutral\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "lush-decor-white-nova-ruffle-window-curtain-panel-pair-84-x-42-84-in-l",
+              "option": "Neutral",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "lush"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/lush-decor-white-nova-ruffle-window-curtain-panel-pair-84-x-42-84-in-l.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "lush-decor-white-nova-ruffle-window-curtain-panel-pair-84-x-42-84-in-l"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "lush decor white",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Lush Decor, White Nova Ruffle Window Cur",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Neutral",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_06",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"Kerrygold Salted Butter 8 Oz Foil\" with Size \"8 Ounce (Pack of 20)\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "kerrygold-salted-butter-8-oz-foil-pack-pack-of-5",
+              "option": "8 Ounce (Pack of 20)",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "kerrygold"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/kerrygold-salted-butter-8-oz-foil-pack-pack-of-5.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "kerrygold-salted-butter-8-oz-foil-pack-pack-of-5"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "kerrygold salted butter",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Kerrygold Salted Butter, 8 Oz Foil Pack ",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "8 Ounce (Pack of 20)",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_07",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 1 of the \"UKISAEM One Meal Mixed Cereal 32g\" with Size \"32g X 4ea\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "ukisaem-one-meal-mixed-cereal-32g-4ea-korean-grain-nut-convenient-packaging",
+              "option": "32g X 4ea",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "ukisaem"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/ukisaem-one-meal-mixed-cereal-32g-4ea-korean-grain-nut-convenient-packaging.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "ukisaem-one-meal-mixed-cereal-32g-4ea-korean-grain-nut-convenient-packaging"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "ukisaem one meal",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "UKISAEM One Meal Mixed Cereal 32g * 4ea,",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "32g X 4ea",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "1"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_08",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"CafePress Spider Man Web and Pumpkins\" with Size \"Small\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "cafepress-spider-man-web-and-pumpkins-golf-shirt-golf-polo",
+              "option": "Small",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "cafepress"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/cafepress-spider-man-web-and-pumpkins-golf-shirt-golf-polo.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "cafepress-spider-man-web-and-pumpkins-golf-shirt-golf-polo"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "cafepress spider man",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "CafePress Spider Man Web and Pumpkins Go",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Small",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_09",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"China Flag Oval - Magnet for\" with Size \"Regular - 5.5\"\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "china-flag-oval-magnet-for-car-fridge-locker-3",
+              "option": "Regular - 5.5\"",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "china"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/china-flag-oval-magnet-for-car-fridge-locker-3.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "china-flag-oval-magnet-for-car-fridge-locker-3"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "china flag oval",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "China Flag Oval - Magnet for Car Fridge ",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Regular - 5.5\"",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_10",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 3 of the \"L-Shapped Executive Desk with 2 Full\" with Color \"Mahogany\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "l-shapped-executive-desk-with-2-full-pedestals-cherry",
+              "option": "Mahogany",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "l"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/l-shapped-executive-desk-with-2-full-pedestals-cherry.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "l-shapped-executive-desk-with-2-full-pedestals-cherry"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "l shapped executive",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "L-Shapped Executive Desk with 2 Full Ped",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Mahogany",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_11",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 3 of the \"Mud Pie XOXOXO Washed Canvas Long\" with Style \"XOXOXO\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "mud-pie-xoxoxo-washed-canvas-long-pillow-4163015-1-count-pack-of-1",
+              "option": "XOXOXO",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "mud"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/mud-pie-xoxoxo-washed-canvas-long-pillow-4163015-1-count-pack-of-1.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "mud-pie-xoxoxo-washed-canvas-long-pillow-4163015-1-count-pack-of-1"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "mud pie xoxoxo",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Mud Pie XOXOXO Washed Canvas Long Pillow",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "XOXOXO",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_12",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"BariatricPal Hot Chocolate Protein Drink -\" with Size \"7 Count (Pack of 3)\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "bariatricpal-hot-chocolate-protein-drink-irish-cream-6-pack",
+              "option": "7 Count (Pack of 3)",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "bariatricpal"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/bariatricpal-hot-chocolate-protein-drink-irish-cream-6-pack.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "bariatricpal-hot-chocolate-protein-drink-irish-cream-6-pack"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "bariatricpal hot chocolate",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "BariatricPal Hot Chocolate Protein Drink",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "7 Count (Pack of 3)",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_13",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"Diamond Collection Fluted Ceramic Table Lamp\" with Color \"White Glaze\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "diamond-collection-fluted-ceramic-table-lamp-in-white-glaze-12-l-x-19-w-x-34-h-d2596",
+              "option": "White Glaze",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "diamond"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/diamond-collection-fluted-ceramic-table-lamp-in-white-glaze-12-l-x-19-w-x-34-h-d2596.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "diamond-collection-fluted-ceramic-table-lamp-in-white-glaze-12-l-x-19-w-x-34-h-d2596"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "diamond collection fluted",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Diamond Collection Fluted Ceramic Table ",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "White Glaze",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_14",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 2 of the \"Full Size - Otis Haley 90\" with Size \"Queen\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "full-size-otis-haley-90-futon-mattress-by-otis-bed",
+              "option": "Queen",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "full"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/full-size-otis-haley-90-futon-mattress-by-otis-bed.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "full-size-otis-haley-90-futon-mattress-by-otis-bed"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "full size otis",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Full Size - Otis Haley 90 Futon Mattress",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Queen",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_add_15",
+      "family": "add_to_cart",
+      "split": "test",
+      "intent": "Add 3 of the \"Vagabond Bags Ltd Shower Cap White\" with Color \"Gingham Pink\" to my cart.",
+      "start_path": "/",
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "vagabond-bags-ltd-shower-cap-white-waffle",
+              "option": "Gingham Pink",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "searched",
+          "check": "search_contains",
+          "text": "vagabond"
+        },
+        {
+          "id": "on_product",
+          "check": "page_is",
+          "route": "/vagabond-bags-ltd-shower-cap-white-waffle.html"
+        },
+        {
+          "id": "in_cart",
+          "check": "cart_contains",
+          "product_id": "vagabond-bags-ltd-shower-cap-white-waffle"
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Search",
+          "role": "combobox",
+          "text": "vagabond bags ltd",
+          "submit": true
+        },
+        {
+          "action": "click",
+          "target": "Vagabond Bags Ltd Shower Cap, White Waff",
+          "role": "link"
+        },
+        {
+          "action": "click",
+          "target": "Gingham Pink",
+          "role": "radio"
+        },
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Add to Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_16",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"Neutrogena Rainbath Refreshing Shower and Bath\" in my cart to 3.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "neutrogena-rainbath-refreshing-shower-and-bath-gel-refreshing-original",
+            "option": "Renewing Pear & Green tea",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "neutrogena-rainbath-refreshing-shower-and-bath-gel-refreshing-original",
+              "option": "Renewing Pear & Green tea",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "neutrogena-rainbath-refreshing-shower-and-bath-gel-refreshing-original",
+          "quantity": 3
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_17",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"Sausage & Cheese Bars Gift of\" in my cart to 3.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "sausage-cheese-bars-gift-of-6-from-the-swiss-colony",
+            "option": "Gift Set 1",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "sausage-cheese-bars-gift-of-6-from-the-swiss-colony",
+              "option": "Gift Set 1",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "sausage-cheese-bars-gift-of-6-from-the-swiss-colony",
+          "quantity": 3
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_18",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"Storage Cabinet Wood Accent Cabinet with\" in my cart to 4.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "storage-cabinet-wood-accent-cabinet-with-three-drawers-and-decorative-mirror-espresso",
+            "option": "Silver",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "storage-cabinet-wood-accent-cabinet-with-three-drawers-and-decorative-mirror-espresso",
+              "option": "Silver",
+              "quantity": 4
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "storage-cabinet-wood-accent-cabinet-with-three-drawers-and-decorative-mirror-espresso",
+          "quantity": 4
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "4"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_19",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"Dentek Dentek Slim Brush Cleaners 32\" in my cart to 2.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "dentek-dentek-slim-brush-cleaners-32-each-pack-of-4",
+            "option": "32 Count (Pack of 6)",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "dentek-dentek-slim-brush-cleaners-32-each-pack-of-4",
+              "option": "32 Count (Pack of 6)",
+              "quantity": 2
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "dentek-dentek-slim-brush-cleaners-32-each-pack-of-4",
+          "quantity": 2
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "2"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_20",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"DEWALT mens Adapter Only\" in my cart to 4.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "dewalt-mens-adapter-only",
+            "option": "Large",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "dewalt-mens-adapter-only",
+              "option": "Large",
+              "quantity": 4
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "dewalt-mens-adapter-only",
+          "quantity": 4
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "4"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_21",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"BAIKUTOUAN Black Flamingo Print Pajama Set\" in my cart to 4.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "baikutouan-black-flamingo-print-pajama-set-top-and-pants-mens-nightgown-lounge-sleepwear",
+            "option": "XX-Large",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "baikutouan-black-flamingo-print-pajama-set-top-and-pants-mens-nightgown-lounge-sleepwear",
+              "option": "XX-Large",
+              "quantity": 4
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "baikutouan-black-flamingo-print-pajama-set-top-and-pants-mens-nightgown-lounge-sleepwear",
+          "quantity": 4
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "4"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_update_22",
+      "family": "update_quantity",
+      "split": "test",
+      "intent": "Change the quantity of the \"12 Volt 22 AH Gel Battery\" in my cart to 3.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "12-volt-22-ah-gel-battery-2-pack",
+            "option": "2 Pack",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": [
+            {
+              "product_id": "12-volt-22-ah-gel-battery-2-pack",
+              "option": "2 Pack",
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "qty_set",
+          "check": "cart_quantity",
+          "product_id": "12-volt-22-ah-gel-battery-2-pack",
+          "quantity": 3
+        }
+      ],
+      "demo": [
+        {
+          "action": "type",
+          "target": "Qty",
+          "text": "3"
+        },
+        {
+          "action": "click",
+          "target": "Update Shopping Cart",
+          "role": "button"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_23",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"FERUCCI Men Black Patent Leather Slippers\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "ferucci-men-black-patent-leather-slippers-loafers-flats-with-polka-dots-and-tassel",
+            "option": "11",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "ferucci-men-black-patent-leather-slippers-loafers-flats-with-polka-dots-and-tassel"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_24",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"Boost Breeze Variety Case 8 Fl\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "boost-breeze-variety-case-8-fl-oz-pack-of-24",
+            "option": "Peach",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "boost-breeze-variety-case-8-fl-oz-pack-of-24"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_25",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"LG 75NANO85UNA Alexa Built-In NanoCell 85\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "lg-75nano85una-alexa-built-in-nanocell-85-series-75-4k-smart-uhd-nanocell-tv-2020",
+            "option": "75NANO85UNA",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "lg-75nano85una-alexa-built-in-nanocell-85-series-75-4k-smart-uhd-nanocell-tv-2020"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_26",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"Posh Living Tristan Tufted Velvet Platform\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "posh-living-tristan-tufted-velvet-platform-king-bed-frame-with-nailhead-in-gray",
+            "option": "King",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "posh-living-tristan-tufted-velvet-platform-king-bed-frame-with-nailhead-in-gray"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_27",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"NESCAFE Philippines Blend & Brew Instant\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "nescafe-philippines-blend-brew-instant-coffee-mix-original-25g-x-30",
+            "option": "Brown",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "nescafe-philippines-blend-brew-instant-coffee-mix-original-25g-x-30"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_28",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"Hanes Cushioned Women's Ankle Athletic Socks\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "hanes-cushioned-women-s-ankle-athletic-socks-10-pack",
+            "option": "White",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "hanes-cushioned-women-s-ankle-athletic-socks-10-pack"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    },
+    {
+      "id": "wa_remove_29",
+      "family": "remove_item",
+      "split": "test",
+      "intent": "Remove the \"Avlon Finishing Spray Medium Hold 10\" from my cart.",
+      "start_path": "/checkout/cart/",
+      "initial_state": {
+        "cart": [
+          {
+            "product_id": "avlon-finishing-spray-medium-hold-10-ounce",
+            "option": "Soft Hold",
+            "quantity": 1
+          }
+        ]
+      },
+      "success": [
+        {
+          "check": "cart_exact",
+          "items": []
+        }
+      ],
+      "subgoals": [
+        {
+          "id": "removed",
+          "check": "cart_not_contains",
+          "product_id": "avlon-finishing-spray-medium-hold-10-ounce"
+        }
+      ],
+      "demo": [
+        {
+          "action": "click",
+          "target": "Remove item",
+          "role": "link"
+        },
+        {
+          "action": "stop",
+          "answer": "done"
+        }
+      ]
+    }
+  ]
+}

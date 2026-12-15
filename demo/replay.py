@@ -9,7 +9,7 @@
 Each RUN is a rollout output folder (from `python -m browser_agent.rollout`), optionally
 prefixed with `LABEL=`. Its trajectories.jsonl already holds every observation, the model's
 reply and its prompt token count, so this needs no model or GPU: the script re-executes the
-recorded actions on the mock shop for screenshots and click positions, and writes
+recorded actions on the shop (from the run's config.yaml) for screenshots and click positions, and writes
 demo/out/<task>.html, a self-contained player (space plays, arrow keys step). --video renders
 demo/out/<task>.mp4 from that player.
 """
@@ -25,6 +25,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import run as demo_run
 from run import CONFIG, TASKS, describe_cart, friendly
 
 from browser_agent.config import load_config
@@ -35,6 +36,14 @@ from browser_agent.types import Action
 
 HERE = Path(__file__).resolve().parent
 ZOOM = 1.6  # the shop is plain HTML in the top-left corner; zoom in so it reads on a slide
+
+
+def pretty(key: str, limit: int = 48) -> str:
+    """'dentek-dentek-slim-brush-cleaners-32-each-pack-of-4' -> 'Dentek Slim Brush Cleaners 32 Each Pack Of 4'."""
+    words = key.replace("_", "-").split("-")
+    words = [w for i, w in enumerate(words) if i == 0 or w != words[i - 1]]
+    text = " ".join(w.capitalize() if not w.isdigit() else w for w in words)
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
 def load_run(spec: str) -> dict:
@@ -147,17 +156,42 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--video", action="store_true", help="also render an MP4 (needs ffmpeg)")
     ap.add_argument("--step-seconds", type=float, default=2.5, help="video seconds per step")
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--config", type=Path, help="env config (default: the first run's config.yaml)")
+    ap.add_argument("--tasks", type=Path, help="task file (default: the config's tasks.path)")
+    ap.add_argument("--zoom", type=float, help="page zoom in the frames (default 1.6 mock, 1 else)")
+    ap.add_argument("--images", action="store_true", help="load external images (WebArena)")
+    ap.add_argument("--cursor-scale", type=float, help="cursor size (default 1 mock, 2.2 else)")
     args = ap.parse_args(argv)
 
     runs = [load_run(spec) for spec in args.runs]
     if args.suggest or not args.task:
         suggest(runs)
         return 0
-    task = next((t for t in load_tasks(TASKS) if t.id == args.task), None)
+    saved = Path(args.runs[0].rpartition("=")[2]) / "config.yaml"
+    config = args.config or (saved if saved.exists() else CONFIG)
+    overrides = ["env.headless=true", "env.record_video_dir=null"]
+    if args.images:
+        overrides.append("env.block_external_requests=false")
+    cfg = load_config(config, overrides)
+    if cfg.env.name == "mock_shop":
+        cfg = load_config(config, overrides + ["env.settle_ms=150"])
+    global ZOOM
+    mock = cfg.env.name == "mock_shop"
+    ZOOM = args.zoom or (1.6 if mock else 1.0)
+    if not mock:  # real-site URL keys -> readable names in the cart lines
+        names = {}
+        for t in [*load_tasks(args.tasks or Path(cfg.tasks.path))]:
+            for item in [
+                *t.initial_state.get("cart", []),
+                *(i for s in t.success for i in s.params.get("items", []) or []),
+            ]:
+                names[item["product_id"]] = item.get("name") or pretty(item["product_id"])
+        demo_run.NAMES.update(names)
+    tasks_path = args.tasks or (Path(cfg.tasks.path) if config != CONFIG else TASKS)
+    task = next((t for t in load_tasks(tasks_path) if t.id == args.task), None)
     if task is None or any(args.task not in r["trajs"] for r in runs):
         sys.exit(f"error: task '{args.task}' isn't in every run")
 
-    cfg = load_config(CONFIG, ["env.headless=true", "env.settle_ms=150"])
     expected = next((s.params.get("items") for s in task.success if "items" in s.params), None)
     data = {
         "task": task.intent,
@@ -165,6 +199,11 @@ def main(argv: list[str] | None = None) -> int:
         "expected": describe_cart(expected) if expected is not None else None,
         "viewport": [cfg.env.viewport.width, cfg.env.viewport.height],
         "step_seconds": args.step_seconds,
+        "cursor_scale": args.cursor_scale or (1.0 if mock else 2.2),
+        "eyebrow": None
+        if mock
+        else "Unseen real website (WebArena One Stop Market, ~104k products) · "
+        "zero-shot replay of recorded greedy episodes",
         "agents": [],
     }
     with make_env(cfg) as env:

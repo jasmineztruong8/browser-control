@@ -2,6 +2,8 @@
 
 A one-day check that the agent runs on WebArena's real shopping site (Magento 2, "One Stop Market", about 104,000 products) instead of the mock shop, on the team's GCP VM.
 
+**Demo:** [demo/WEBARENA.md](../../demo/WEBARENA.md) shows the agent live on this site from a laptop (through an SSH tunnel to the VM), plus side-by-side replays.
+
 ## On the GCP VM
 
 ```bash

@@ -19,6 +19,9 @@ Every command runs in Terminal from the repo folder. The examples assume the rep
 
 ---
 
+
+For the same agent on WebArena's real shopping site, see [WEBARENA.md](WEBARENA.md).
+
 ## Part 1: Set up your Mac (once, about 20 minutes)
 
 You need an **Apple-silicon Mac** (M1 or later) with **16 GB+ of memory** and Python 3.10 or newer.

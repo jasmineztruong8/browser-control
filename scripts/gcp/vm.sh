@@ -7,6 +7,8 @@
 #   scripts/gcp/vm.sh logs              follow the pilot's output (Ctrl-C stops following only)
 #   scripts/gcp/vm.sh webarena [K=V]    run the WebArena shopping pilot in the background on the VM
 #   scripts/gcp/vm.sh webarena-logs     follow the WebArena pilot's output
+#   scripts/gcp/vm.sh shop              start WebArena's shopping site on the VM (after a VM start)
+#   scripts/gcp/vm.sh tunnel            show the VM's shop at http://localhost:7770 here (Ctrl-C ends)
 #   scripts/gcp/vm.sh fetch             copy the VM's runs/ to runs/gcp/ here
 #   scripts/gcp/vm.sh ssh               open a shell on the VM
 #   scripts/gcp/vm.sh status | start | stop | delete
@@ -194,6 +196,26 @@ cmd_webarena() {
 
 cmd_webarena_logs() { remote "tail -n 200 -f $REMOTE_DIR/runs/webarena_pilot.log"; }
 
+# WebArena's shop in Docker on the VM. Containers don't come back after a VM stop, so run this
+# after every start; the image stays on the disk, so it only takes about a minute.
+cmd_shop() {
+  remote "cd $REMOTE_DIR
+    if docker info >/dev/null 2>&1; then D=docker; else D='sudo docker'; fi
+    DOCKER=\"\$D\" bash scripts/webarena/start_shop.sh"
+}
+
+# Forward the VM's port 7770 to this machine over SSH (through IAP), so a browser here, and
+# demo/run.py --webarena, reach the shop at http://localhost:7770. It must be 7770 locally too:
+# Magento redirects every page to the base URL it was set up with, http://localhost:7770.
+cmd_tunnel() {
+  if lsof -iTCP:7770 -sTCP:LISTEN >/dev/null 2>&1; then
+    die "port 7770 is already in use here (an earlier tunnel?): lsof -iTCP:7770 -sTCP:LISTEN"
+  fi
+  echo "Shop at http://localhost:7770 while this runs. Ctrl-C closes the tunnel."
+  "${GC[@]}" compute ssh "$VM_NAME" "${SSH_ARGS[@]}" -- -N -L 7770:localhost:7770 \
+    -o ControlMaster=no -o ControlPath=none -o ExitOnForwardFailure=yes -o ServerAliveInterval=30
+}
+
 cmd_fetch() {
   local dest="$REPO_ROOT/runs/gcp"
   mkdir -p "$dest"
@@ -209,6 +231,8 @@ case "${1:-}" in
   webarena) shift && cmd_webarena "$@" ;;
   webarena-logs) cmd_webarena_logs ;;
   fetch) cmd_fetch ;;
+  shop) cmd_shop ;;
+  tunnel) cmd_tunnel ;;
   ssh) "${GC[@]}" compute ssh "$VM_NAME" "${SSH_ARGS[@]}" ;;
   status)
     "${GC[@]}" compute instances describe "$VM_NAME" "${ZONE_ARGS[@]}" \
@@ -218,7 +242,7 @@ case "${1:-}" in
   stop) "${GC[@]}" compute instances stop "$VM_NAME" "${ZONE_ARGS[@]}" ;;
   delete) "${GC[@]}" compute instances delete "$VM_NAME" "${ZONE_ARGS[@]}" ;;
   *)
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

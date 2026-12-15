@@ -11,6 +11,7 @@
     python demo/run.py --compare --tour         # pause once on the open shop before each run
     python demo/run.py --compare --with-base    # base model first, then SFT, then RL
     python demo/run.py --eval --save runs/demo_rl  # ...and save the episodes for demo/replay.py
+    python demo/run.py --webarena --compare --with-base  # same, on WebArena's real shop (port 7770)
 
 Runs on a CUDA GPU (4-bit, as in training) or on an Apple-silicon Mac (bf16 on the GPU, no
 4-bit). Each step prints the model's action, the element it targets and how long the model
@@ -54,6 +55,38 @@ SHOWCASE = [
     "update_earbuds_white_3_to_1",
 ]
 NAMES = {p.id: p.name for p in CATALOG}
+
+# --webarena: WebArena's real shopping site (Magento, "One Stop Market"), reachable at
+# WEBARENA_SHOPPING_URL (default http://localhost:7770: the shop on the GPU VM through an IAP
+# tunnel, see demo/WEBARENA.md). Tasks from the pilot (scripts/webarena/make_pilot_tasks.py).
+WA_CONFIG = REPO_ROOT / "experiments" / "configs" / "webarena_pilot.yaml"
+WA_TASKS = REPO_ROOT / "data" / "tasks" / "webarena_pilot.json"
+# Chosen from runs of every task on a MacBook Pro (bf16 + NF4 rounding, 2026-12-15,
+# runs/mac_webarena_{sft,rl}): wa_update_16 SFT ❌ RL ✅; wa_remove_27 and wa_update_22 both ✅;
+# wa_add_00 both ❌ (adding a product with an option is the open gap). The base model solved
+# none of the 30 on the VM. On the VM (L4, 4-bit), wa_update_19 is the task where only RL
+# succeeds. Recheck with --compare on the presenting machine.
+WA_SHOWCASE = ["wa_update_16", "wa_remove_27", "wa_update_22", "wa_add_00"]
+
+
+def readable(key: str, limit: int = 60) -> str:
+    """A Magento URL key as a product name: 'dentek-dentek-slim-...' -> 'Dentek Slim ...'."""
+    words = key.split("-")
+    words = [w for i, w in enumerate(words) if i == 0 or w != words[i - 1]]
+    text = " ".join(w if w.isdigit() else w.capitalize() for w in words)
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def use_webarena() -> None:
+    """Point the demo at WebArena's shop: config, tasks, menu and product names."""
+    global CONFIG, TASKS, SHOWCASE
+    CONFIG, TASKS, SHOWCASE = WA_CONFIG, WA_TASKS, WA_SHOWCASE
+    for t in load_tasks(TASKS):
+        items = list(t.initial_state.get("cart", []))
+        for s in t.success:
+            items += s.params.get("items") or []
+        for i in items:
+            NAMES.setdefault(i["product_id"], readable(i["product_id"]))
 
 
 # --------------------------------------------------------------------------- setup
@@ -172,7 +205,7 @@ def build_config(args: argparse.Namespace) -> Config:
         "policy.name=hf",
         "policy.temperature=0",  # greedy, as in evaluation
         f"env.headless={str(args.headless).lower()}",
-        f"env.settle_ms={0 if args.headless else 400}",
+        *([] if args.webarena else [f"env.settle_ms={0 if args.headless else 400}"]),
         "run.save_prompts=false",
         f"policy.adapter_path={args.adapter or 'null'}",
         *device_overrides(),
@@ -433,7 +466,12 @@ def report(task: Task, traj: Trajectory, model_s: float | None = None) -> None:
 def pick_task(tasks: dict[str, Task]) -> Task | None:
     print(
         paint("\nTasks", "bold")
-        + paint(" (held-out product variants, never targets during training):", "dim")
+        + paint(
+            " (WebArena's real shop, never seen in training: zero-shot):"
+            if TASKS == WA_TASKS
+            else " (held-out product variants, never targets during training):",
+            "dim",
+        )
     )
     showcase = [tasks[i] for i in SHOWCASE if i in tasks]
     for n, t in enumerate(showcase, 1):
@@ -530,7 +568,27 @@ def main() -> int:
     ap.add_argument("--save", type=Path, help="with --eval: folder to save the episodes in")
     ap.add_argument("--no-nf4", action="store_true", help="without CUDA, keep plain bf16 weights")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="config overrides")
+    ap.add_argument(
+        "--webarena",
+        action="store_true",
+        help="use WebArena's real shopping site at WEBARENA_SHOPPING_URL (default localhost:7770)",
+    )
     args = ap.parse_args()
+    if args.webarena:
+        if not WA_TASKS.exists():
+            sys.exit(f"error: no WebArena task file at {WA_TASKS} (see demo/WEBARENA.md)")
+        use_webarena()
+        url = os.environ.get("WEBARENA_SHOPPING_URL", "http://localhost:7770")
+        if not args.list:
+            import urllib.request
+
+            try:
+                urllib.request.urlopen(url, timeout=30)
+            except Exception as exc:
+                sys.exit(
+                    f"error: WebArena's shop doesn't answer at {url} ({exc}).\n"
+                    "Start the VM and the tunnel first: see demo/WEBARENA.md."
+                )
 
     tasks = {t.id: t for t in load_tasks(TASKS, "test")}
     if args.list:
