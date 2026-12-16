@@ -8,6 +8,11 @@
 # A condition interrupted mid-training restarts from the beginning.
 # Settings: RL_BUDGET (browser steps per condition, default 5000 as on the mock shop),
 #           CONDITIONS (default "rloo grpo_binary grpo_subgoal").
+#           CONTINUE=1: start each condition from its finished adapter (checkpoints/webarena_<cond>)
+#           instead of the SFT one, run RL_BUDGET more steps and save as webarena_<cond>_<SUFFIX>
+#           (default SUFFIX=5k), e.g. CONTINUE=1 RL_BUDGET=2500 takes 2,500-step runs to 5,000.
+#           The optimizer and learning-rate schedule start fresh; the reference model for the KL
+#           term is the adapter it continues from.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PY=.venv/bin/python
@@ -26,12 +31,19 @@ bash scripts/webarena/start_shop.sh | tail -2
 
 for c in ${CONDITIONS:-rloo grpo_binary grpo_subgoal}; do
   name=webarena_$c
+  extra=()
+  if [[ "${CONTINUE:-0}" == 1 ]]; then
+    [[ -f checkpoints/$name/adapter_config.json ]] || { echo "error: no checkpoints/$name to continue"; exit 1; }
+    extra=(training.init_checkpoint="checkpoints/$name")
+    name=${name}_${SUFFIX:-5k}
+    extra+=(run.name="$name")
+  fi
   if [[ -f checkpoints/$name/adapter_config.json ]] && ls "$OUT"/*-"${name}_test"/trajectories.jsonl >/dev/null 2>&1; then
     log "Skip $name (done)"; continue
   fi
   log "RL: $name (budget ${RL_BUDGET:-5000} browser steps)"
   $PY -m browser_agent.training.rl --config "experiments/configs/$name.yaml" \
-    --set run.output_dir="$OUT" training.max_env_interactions="${RL_BUDGET:-5000}" \
+    --set run.output_dir="$OUT" training.max_env_interactions="${RL_BUDGET:-5000}" "${extra[@]}" \
     2>&1 | grep -v "pipe closed" | tee "$OUT/$name.log" | { grep -E "update|val|best|Saved|selected|Error|Traceback" || true; } | tail -60
   log "Test: $name, 30 held-out tasks"
   $PY -m browser_agent.rollout --config experiments/configs/webarena_pilot.yaml --set tasks.path="$TEST" \
