@@ -31,6 +31,7 @@ bash scripts/webarena/start_shop.sh | tail -2
 
 for c in ${CONDITIONS:-rloo grpo_binary grpo_subgoal}; do
   name=webarena_$c
+  config=experiments/configs/$name.yaml
   extra=()
   if [[ "${CONTINUE:-0}" == 1 ]]; then
     [[ -f checkpoints/$name/adapter_config.json ]] || { echo "error: no checkpoints/$name to continue"; exit 1; }
@@ -42,7 +43,7 @@ for c in ${CONDITIONS:-rloo grpo_binary grpo_subgoal}; do
     log "Skip $name (done)"; continue
   fi
   log "RL: $name (budget ${RL_BUDGET:-5000} browser steps)"
-  $PY -m browser_agent.training.rl --config "experiments/configs/$name.yaml" \
+  $PY -m browser_agent.training.rl --config "$config" \
     --set run.output_dir="$OUT" training.max_env_interactions="${RL_BUDGET:-5000}" "${extra[@]}" \
     2>&1 | grep -v "pipe closed" | tee "$OUT/$name.log" | { grep -E "update|val|best|Saved|selected|Error|Traceback" || true; } | tail -60
   log "Test: $name, 30 held-out tasks"
