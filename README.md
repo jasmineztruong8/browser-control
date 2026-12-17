@@ -65,6 +65,7 @@ The comparison of RL methods follows the TA's feedback on our proposal; see [doc
 | Bounded subgoal reward (D) | `src/browser_agent/rewards.py` | [results/v2_sft_vs_rl](results/v2_sft_vs_rl/README.md) |
 | Plan-then-act prompting | `src/browser_agent/prompts/system_plan_then_act.txt` | config provided; results not included in this repository |
 | Runnable demo | `demo/run.py` | [results/demo_eval_mac](results/demo_eval_mac/README.md) |
+| The self-hosted WebArena shopping site | `src/browser_agent/env/webarena_shop.py`, `scripts/webarena/` | zero-shot pilot, [below](#zero-shot-transfer-to-webarenas-shopping-site) |
 
 ## Results at a glance
 
@@ -87,6 +88,26 @@ Held-out test set: 47 tasks whose target product variants never appear as a targ
 
 The full tables, per-family breakdown, paired tests and failure analysis are in [results/v2_sft_vs_rl/README.md](results/v2_sft_vs_rl/README.md) and [results/v2_sft_vs_rl/analysis.md](results/v2_sft_vs_rl/analysis.md).
 
+### Zero-shot transfer to WebArena's shopping site
+
+We also ran the trained adapters, with no retraining, on WebArena's own shopping site: "One Stop Market", a real Magento 2 store with about 104,000 products, self-hosted in Docker on the GPU VM. The 30 cart tasks are built from the site's catalog (`data/tasks/webarena_pilot.json`), and success uses the same cart check as on the mock shop.
+
+| Policy | Success (30 tasks) | Add to cart (16) | Update quantity (7) | Remove item (7) |
+| --- | ---: | ---: | ---: | ---: |
+| Scripted solutions (environment check) | 30/30 | 16/16 | 7/7 | 7/7 |
+| Base model | 0/30 | 0/16 | 0/7 | 0/7 |
+| A. SFT | 10/30 | 0/16 | 5/7 | 5/7 |
+| D. GRPO, subgoal reward | 10/30 | 0/16 | 6/7 | 4/7 |
+
+Greedy decoding on an NVIDIA L4 in 4-bit; on a MacBook the same adapters scored 10/30 (SFT) and 9/30 (RL).
+
+- **Cart editing transfers to a real store**, which the adapters never saw during training.
+- **Adding a product fails for every model** (0/16): finding it among about 104,000 products and choosing an option shown as radio buttons rather than the mock shop's dropdown.
+- **RL doesn't beat SFT here**, unlike on the mock shop.
+- **Scope:** shopping only. WebArena's other sites (forum, GitLab, map, admin panel, wiki) were not evaluated.
+
+To rerun the pilot (about an hour on the VM): `scripts/gcp/vm.sh webarena`, then `scripts/gcp/vm.sh fetch`; see [scripts/webarena/README.md](scripts/webarena/README.md).
+
 ## Repository layout
 
 ```
@@ -108,10 +129,10 @@ src/browser_agent/        shared code used by the experiments and the demo
 experiments/configs/      base.yaml + one config per experimental condition
 experiments/prompts/      alternative prompt templates (minimal system prompt for the token ablation)
 data/                     task files and data documentation
-demo/                     live demo (run.py), side-by-side episode replay (replay.py) and runbook
+demo/                     live demo (run.py), side-by-side episode replay (replay.py), runbooks for the mock shop and WebArena
 results/                  curated metrics, per-task results, figures and analysis
 notebooks/                compute pilot and results-analysis notebooks
-scripts/                  results analysis, token-ablation runner and report, gcp/ VM management
+scripts/                  results analysis, token-ablation runner and report, webarena/ pilot, gcp/ VM management
 tests/                    unit, integration (headless browser) and demo smoke tests
 docs/                     proposal, architecture, configuration, GCP, troubleshooting
 ```
@@ -375,6 +396,8 @@ python demo/run.py --compare --step --with-base   # paced by hand: base model, t
 
 [demo/README.md](demo/README.md) is the full step-by-step guide: setting up a Mac, checking the demo, the presentation runbook, sample tasks with expected output, and what to do if something goes wrong.
 
+**On WebArena's shopping site:** `python demo/run.py --webarena --compare` runs the same adapters on the real store, which stays on the GPU VM and is forwarded to the laptop with `scripts/gcp/vm.sh tunnel`. It needs the VM running; [demo/WEBARENA.md](demo/WEBARENA.md) has the setup, the task menu and recorded replays.
+
 ## Testing
 
 ```bash
@@ -427,7 +450,7 @@ The full guide, covering installation, configs, task files, rollouts, training, 
 
 ## Limitations
 
-- **One site, mock rather than live WebArena.** Experiments run on a self-hosted mock of WebArena's Magento shopping site (18 products, distractor controls, out-of-stock variants), so results may not transfer directly to the full WebArena store or other sites.
+- **Training on a mock store.** All training and the main comparison ran on a self-hosted mock of WebArena's Magento shopping site (18 products, distractor controls, out-of-stock variants). On WebArena's real store the adapters transferred to cart editing (10/30) but could not add products (0/16), and WebArena's other sites were not evaluated.
 - **Small test set and one seed.** 47 test tasks and one seed per condition: large effects (SFT → RL) are significant, but differences between RL methods are not.
 - **`swap_item` was never solved.** It has two test instances and the longest episodes.
 - **No KL penalty.** Binary-reward RL slightly regressed `add_to_cart` tasks that SFT already handled; `training.kl_coef` supports a penalty but was set to 0 in these runs.
@@ -444,6 +467,9 @@ The full guide, covering installation, configs, task files, rollouts, training, 
 | [docs/configuration.md](docs/configuration.md) | Every config key, its default and how to override it |
 | [docs/gcp.md](docs/gcp.md) | Setting up the Google Cloud project and running the GPU VM |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Problems and fixes, by activity |
+| [demo/WEBARENA.md](demo/WEBARENA.md) | Running the demo on WebArena's shopping site, with replays |
+| [scripts/webarena/README.md](scripts/webarena/README.md) | The WebArena shopping pilot: environment, task builder and VM runner |
+| [docs/webarena-gcp-feasibility.md](docs/webarena-gcp-feasibility.md) | Feasibility plan for hosting WebArena's shopping site on the GPU VM |
 | [data/README.md](data/README.md) | Task file format, task generation, splits and demonstrations |
 | [demo/README.md](demo/README.md) | Step-by-step demo setup and presentation runbook |
 | [results/README.md](results/README.md) | Index of the curated results |
